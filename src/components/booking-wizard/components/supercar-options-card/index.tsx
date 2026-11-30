@@ -496,6 +496,9 @@ const SupercarOptionsCardContent: React.FC<Props> = ({
         // Generate metadata for each of the cars in the package
         const metadataList: CartLineItemMetadata[] = [metadata]
         for (const item of lineItems) {
+          if (item.rateId === lineItem.rateId) {
+            continue
+          }
           // Find the supercar fragment in DatoCMS config that maps to this rateId
           const matchingBookingSupercar = activeGroupSupercars.find((bs) => {
             const resolvedId = getSeatTypeIdWithOverride({
@@ -519,13 +522,18 @@ const SupercarOptionsCardContent: React.FC<Props> = ({
                   cartLineItemLabel:
                     matchingBookingSupercar.cartLineItemLabel ||
                     bookingSupercar.cartLineItemLabel,
-                  isMulticar: matchingBookingSupercar.isMulticar,
+                  isMulticar:
+                    matchingBookingSupercar.isMulticar ||
+                    bookingSupercar.isMulticar,
                   isRideAlong: matchingBookingSupercar.isRideAlong,
-                  multicarCount: matchingBookingSupercar.multicarCount,
+                  multicarCount:
+                    matchingBookingSupercar.multicarCount ??
+                    bookingSupercar.multicarCount,
                   titleOverride: matchingBookingSupercar.titleOverride,
                   thumbnailOverride: matchingBookingSupercar.thumbnailOverride
                 },
-                lapsPerSession
+                lapsPerSession,
+                seatTypeId: rocketRezSeatTypeId
               })
             )
           } else {
@@ -546,7 +554,8 @@ const SupercarOptionsCardContent: React.FC<Props> = ({
                   titleOverride: bookingSupercar.titleOverride,
                   thumbnailOverride: bookingSupercar.thumbnailOverride
                 },
-                lapsPerSession
+                lapsPerSession,
+                seatTypeId: rocketRezSeatTypeId
               })
             )
           }
@@ -556,12 +565,8 @@ const SupercarOptionsCardContent: React.FC<Props> = ({
     }
 
     try {
-      // Only send the base lineItem to RocketRez.
-      // RocketRez will automatically bundle the sub-items on the backend.
-      // However, we still pass the full metadataPayload so the UI can label
-      // the automatically generated sub-items when RocketRez returns them.
       await mutateAsync({
-        request: { lineItems: [lineItem] },
+        request: { lineItems },
         metadata: metadataPayload
       })
 

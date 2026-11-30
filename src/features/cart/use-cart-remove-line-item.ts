@@ -135,6 +135,12 @@ export const useCartRemoveLineItem = (): UseMutationResult<
 
       const current =
         qc.getQueryData<CartState>(CART_QUERY_KEY) ?? initialCartState
+      const removedItemKey = getCartLineItemReadMetadataKey({
+        lineItem: input.lineItem
+      })
+      const removedItemMeta = current.metadata.find(
+        (m) => m.key === removedItemKey
+      )
       const metadataKeyToRemove = getMetadataKeyToRemove(
         data.cart,
         input.lineItem
@@ -154,10 +160,71 @@ export const useCartRemoveLineItem = (): UseMutationResult<
       analytics.trackRemoveFromCart(data.cart, input.lineItem, current.metadata)
 
       if (mutationRef.mutateAsync) {
+        let latestCart = data.cart
+        if (
+          removedItemMeta?.isMulticar &&
+          input.lineItem.price > 0 &&
+          input.lineItem.scheduleId != null
+        ) {
+          const stateBeforeSiblings =
+            qc.getQueryData<CartState>(CART_QUERY_KEY) ?? initialCartState
+          const hasOtherPricedPackageOnSchedule = (
+            latestCart.lineItems ?? []
+          ).some((li) => {
+            if (
+              li.id === input.lineItem.id ||
+              li.productId !== input.lineItem.productId ||
+              li.scheduleId !== input.lineItem.scheduleId ||
+              li.price <= 0
+            ) {
+              return false
+            }
+            const liKey = getCartLineItemReadMetadataKey({ lineItem: li })
+            const liMeta = stateBeforeSiblings.metadata.find(
+              (m) => m.key === liKey
+            )
+            return Boolean(liMeta?.isMulticar)
+          })
+
+          if (!hasOtherPricedPackageOnSchedule) {
+            const siblingComponentItems = (latestCart.lineItems ?? []).filter(
+              (li) => {
+                if (
+                  li.id === input.lineItem.id ||
+                  li.productId !== input.lineItem.productId ||
+                  li.scheduleId !== input.lineItem.scheduleId ||
+                  li.price !== 0
+                ) {
+                  return false
+                }
+                const liKey = getCartLineItemReadMetadataKey({ lineItem: li })
+                const liMeta = stateBeforeSiblings.metadata.find(
+                  (m) => m.key === liKey
+                )
+                return Boolean(liMeta?.isMulticar)
+              }
+            )
+
+            for (const siblingItem of siblingComponentItems) {
+              try {
+                const siblingResponse = await mutationRef.mutateAsync({
+                  lineItem: siblingItem
+                })
+                latestCart = siblingResponse.cart
+              } catch (siblingError) {
+                logger.error(
+                  { siblingError, siblingItem },
+                  `${LOG_NAMESPACE}: removeLineItem — failed to remove package sibling item`
+                )
+              }
+            }
+          }
+        }
+
         const state =
           qc.getQueryData<CartState>(CART_QUERY_KEY) ?? initialCartState
         await removeInsuranceIfNeeded(
-          data.cart,
+          latestCart,
           state.metadata,
           state.chooseOnDriveDay,
           mutationRef.mutateAsync

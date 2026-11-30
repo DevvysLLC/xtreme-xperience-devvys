@@ -478,6 +478,17 @@ export const CartSummary: FC = () => {
     )
   }, [savingsBreakdownItems])
 
+  const visibleLineItems = useMemo(() => {
+    return lineItems.filter((item) => {
+      if (item.price !== 0) {
+        return true
+      }
+      const key = getCartLineItemReadMetadataKey({ lineItem: item })
+      const meta = cartState?.metadata?.find((m) => m.key === key)
+      return !meta?.isMulticar
+    })
+  }, [lineItems, cartState?.metadata])
+
   const discountedSubtotal = Math.max(0, subtotal - totalSavings)
   const originalTotal = total + totalSavings
 
@@ -487,9 +498,9 @@ export const CartSummary: FC = () => {
 
       {track && <CartLocation track={track} />}
 
-      {lineItems.length > 0 && (
+      {visibleLineItems.length > 0 && (
         <div className={styles.summary__itemsList}>
-          {lineItems.map((item) => (
+          {visibleLineItems.map((item) => (
             <SummaryLineItem
               key={item.id}
               lineItem={item}

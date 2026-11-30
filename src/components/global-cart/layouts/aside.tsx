@@ -31,6 +31,7 @@ export const CartAside: FC<Props> = ({ className }) => {
   const track = booking?.track ?? wizardTrack ?? null
   const rawLineItems = data?.cartData?.lineItems
   const lineItems = rawLineItems ?? []
+  const visibleItemCount = data?.contents?.totalItems ?? lineItems.length
   const isEmpty = lineItems.length === 0
   const rawSubtotal = useMemo(() => {
     return (rawLineItems ?? []).reduce(
@@ -95,7 +96,7 @@ export const CartAside: FC<Props> = ({ className }) => {
         <div className={styles.cart__header}>
           <h2 className={styles.cart__title}>Cart summary</h2>
           <span className={styles.cart__count}>
-            {lineItems.length} {lineItems.length === 1 ? 'item' : 'items'}
+            {visibleItemCount} {visibleItemCount === 1 ? 'item' : 'items'}
           </span>
         </div>
 

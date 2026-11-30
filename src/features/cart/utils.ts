@@ -41,9 +41,14 @@ export const computeContents = (
   const chooseOnDriveDayValue = chooseOnDriveDay ?? false
 
   let rideAlongCarCount = 0
+  let visibleItemCount = 0
   for (const lineItem of lineItems) {
     const key = getCartLineItemReadMetadataKey({ lineItem })
     const metadata = metadataList.find((m) => m.key === key)
+    if (metadata?.isMulticar && lineItem.price === 0) {
+      continue
+    }
+    visibleItemCount += 1
     const normalizedLineItemType = String(
       lineItem.productType ?? lineItem.type ?? ''
     ).toLowerCase()
@@ -135,7 +140,7 @@ export const computeContents = (
     totalAddons: addonCount,
     hasGiftCards: giftCardCount > 0,
     totalGiftCards: giftCardCount,
-    totalItems: lineItems.length,
+    totalItems: visibleItemCount,
     hasOnlyAddons,
     hasOnlyGiftCards,
     insuranceQuantityMatchesInsuranceSessions,
