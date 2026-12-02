@@ -34,8 +34,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: '/tracks/texas-motor-speedway',
-        destination: '/tracks/g2-motorsports-park',
+        source: '/tracks/g2-motorsports-park',
+        destination: '/tracks/texas-motor-speedway',
         permanent: true
       },
       { source: '/print-vouchers', destination: '/gift', permanent: true },
