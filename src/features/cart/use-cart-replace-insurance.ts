@@ -157,6 +157,9 @@ export const useCartReplaceInsurance = () => {
 
       for (const lineItem of lineItems) {
         const itemMetadata = getLineItemMetadata(lineItem, metadata)
+        if (itemMetadata?.isMulticar && lineItem.price === 0) {
+          continue
+        }
         const itemType = itemMetadata?.type
 
         if (itemType === 'insurance') {

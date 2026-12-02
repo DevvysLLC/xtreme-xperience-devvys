@@ -112,6 +112,23 @@ export const getRequiredRateIdsForSupercar = (
             continue
           }
 
+          // Only attach $0 component child rates to a package — never full-price single-car rates
+          // (e.g. Drive the Fleet shares the "Prebook" category with priced single-car Online Price rates).
+          if (rate.id !== rocketRezSeatTypeId) {
+            const participantRateType =
+              rate.rateTypes?.find((rt) => rt.type === 'Participant') ??
+              rate.rateTypes?.[0]
+            const childRatePrice =
+              participantRateType?.overridePrice ??
+              participantRateType?.dynamicPrice ??
+              participantRateType?.defaultPrice ??
+              participantRateType?.price ??
+              0
+            if (childRatePrice > 0) {
+              continue
+            }
+          }
+
           rateIds.push(rate.id)
         }
       }
