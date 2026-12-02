@@ -255,30 +255,14 @@ export const useTracksFiltered = (
       return proximityMatchedTracks
     }
 
-    // If nothing matches, return all tracks so pins never disappear
-    return tracks
+    // No matches for the active search query
+    return []
   }, [debouncedSearchQuery, tracks, nameMatchedTracks, proximityMatchedTracks])
 
-  // When searching, show all events but with matching track events first.
-  // When not searching, filteredTracks === tracks so this returns all events.
+  // Return only events belonging to the filtered tracks
   const events = useMemo(() => {
-    const filteredEvents = getEventsFromTracks(filteredTracks)
-
-    // No search query or filteredTracks is already all tracks — just return as-is
-    if (!debouncedSearchQuery.trim() || filteredTracks === tracks) {
-      return filteredEvents
-    }
-
-    const allEvents = getEventsFromTracks(tracks)
-    const filteredEventIds = new Set(
-      filteredEvents.map((e) => e.model?.id).filter(Boolean)
-    )
-    const remainingEvents = allEvents.filter(
-      (e) => !filteredEventIds.has(e.model?.id)
-    )
-
-    return [...filteredEvents, ...remainingEvents]
-  }, [filteredTracks, tracks, debouncedSearchQuery])
+    return getEventsFromTracks(filteredTracks)
+  }, [filteredTracks])
 
   // Markers should always show tracks - never be empty while we have track data
   // This ensures pins never disappear during typing or loading states

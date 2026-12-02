@@ -351,7 +351,7 @@ export const LocationPickerCore = ({
     coordinates:
       selectedMarkerCoordinates ??
       selectedTrackCoordinates ??
-      locationCoordinates
+      (searchQuery.trim() ? searchLocation : locationCoordinates)
   })
 
   const tracksDistanceMap = useMemo(() => {
