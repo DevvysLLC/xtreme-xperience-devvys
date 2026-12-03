@@ -9,6 +9,9 @@ import { isScheduleSoldOut } from '../../utils/is-schedule-sold-out'
 
 type SupercarGroup = BookingConfigFragment['supercars'][number]['supercars']
 
+const APEX_PACKAGE_PARENT_RATE_ID = 334
+const APEX_PACKAGE_CHILD_RATE_IDS = [263, 39, 37, 264] as const
+
 /**
  * Resolves all rate IDs for a supercar, dynamically detecting packages by category.
  */
@@ -37,6 +40,17 @@ export const getRequiredRateIdsForSupercar = (
     if (categoryName) {
       break
     }
+  }
+
+  // Apex Package uses explicit $0 "NA - Package" child car rates (which live in "Prebook",
+  // while the Apex parent rate lives in "Podium Package").
+  if (
+    rocketRezSeatTypeId === APEX_PACKAGE_PARENT_RATE_ID ||
+    selectedRateName?.toLowerCase().includes('apex')
+  ) {
+    return Array.from(
+      new Set([rocketRezSeatTypeId, ...APEX_PACKAGE_CHILD_RATE_IDS])
+    )
   }
 
   if (!categoryName) {
@@ -73,6 +87,8 @@ export const getRequiredRateIdsForSupercar = (
           rateNameLower.includes(pkg)
         )
 
+        const isFleetPackage = selectedPackages.includes('drive the fleet')
+
         let belongsToAnotherPackage = false
         if (matchedPackages.length > 0 && selectedPackages.length > 0) {
           const sharesPackage = matchedPackages.some((pkg) =>
@@ -80,8 +96,6 @@ export const getRequiredRateIdsForSupercar = (
           )
 
           // "Drive the Fleet" is known to sloppily reuse rates named after other packages
-          const isFleetPackage = selectedPackages.includes('drive the fleet')
-
           if (!sharesPackage && !isFleetPackage) {
             belongsToAnotherPackage = true
           }
@@ -102,12 +116,13 @@ export const getRequiredRateIdsForSupercar = (
             continue
           }
 
-          // EXCEPTION: The Apex package has been reduced from 5 to 4 cars, removing the Ferrari 488.
-          // We must explicitly exclude it so that Apex availability isn't blocked by the Ferrari 488.
-          // Note: Drive the Fleet retains the Ferrari 488.
+          // For Drive the Fleet (which shares the "Prebook" category), only attach
+          // dedicated $0 "NA - Package | ... | Package Price" child rates (including
+          // Lamborghini Temerario ID 360 when present on the event schedule).
           if (
-            selectedPackages.includes('apex') &&
-            rateNameLower.includes('ferrari 488')
+            isFleetPackage &&
+            rate.id !== rocketRezSeatTypeId &&
+            !rateNameLower.includes('package')
           ) {
             continue
           }
