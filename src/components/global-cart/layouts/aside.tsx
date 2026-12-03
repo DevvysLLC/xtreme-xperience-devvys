@@ -32,7 +32,7 @@ export const CartAside: FC<Props> = ({ className }) => {
   const rawLineItems = data?.cartData?.lineItems
   const lineItems = rawLineItems ?? []
   const visibleItemCount = data?.contents?.totalItems ?? lineItems.length
-  const isEmpty = lineItems.length === 0
+  const isEmpty = visibleItemCount === 0
   const rawSubtotal = useMemo(() => {
     return (rawLineItems ?? []).reduce(
       (acc, item) => acc + item.price * (item.quantity ?? 1),

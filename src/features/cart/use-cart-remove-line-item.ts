@@ -6,11 +6,13 @@ import { ROUTES } from '../../config/routes'
 import { logger } from '../../core/logger/logger'
 import { useAnalyticsEcommerceEvent } from '../../features/analytics'
 import type { ApiCartResponse } from '../../io'
+import { ApiCartResponseSchema, RocketRezProductType } from '../../io'
 import type {
   CartState,
   RocketRezCart,
   RocketRezLineItem
 } from '../../io/types'
+import { CartKeyHelpers } from '../../utils/cart-key'
 import { getCartLineItemReadMetadataKey } from '../../utils/get-cart-line-item-metadata-key'
 import { getMetadataKeyToRemove } from '../../utils/remove-cart-line-item-metadata'
 import { LOG_NAMESPACE } from './config'
@@ -188,29 +190,61 @@ export const useCartRemoveLineItem = (): UseMutationResult<
 
           if (!hasOtherPricedPackageOnSchedule) {
             const siblingComponentItems = (latestCart.lineItems ?? []).filter(
-              (li) => {
-                if (
-                  li.id === input.lineItem.id ||
-                  li.productId !== input.lineItem.productId ||
-                  li.scheduleId !== input.lineItem.scheduleId ||
-                  li.price !== 0
-                ) {
-                  return false
-                }
-                const liKey = getCartLineItemReadMetadataKey({ lineItem: li })
-                const liMeta = stateBeforeSiblings.metadata.find(
-                  (m) => m.key === liKey
-                )
-                return Boolean(liMeta?.isMulticar)
-              }
+              (li) =>
+                li.id !== input.lineItem.id &&
+                li.type === RocketRezProductType.EVENT &&
+                li.productId === input.lineItem.productId &&
+                li.scheduleId === input.lineItem.scheduleId &&
+                li.price === 0
             )
 
+            let activeCartKey = stateBeforeSiblings.cartKey ?? null
+            let activeTokenExpiry = stateBeforeSiblings.tokenExpiry ?? null
+            let updatedMetadata = [...stateBeforeSiblings.metadata]
+
             for (const siblingItem of siblingComponentItems) {
+              if (!activeCartKey) {
+                break
+              }
               try {
-                const siblingResponse = await mutationRef.mutateAsync({
-                  lineItem: siblingItem
-                })
-                latestCart = siblingResponse.cart
+                const res = await fetch(
+                  `${ROUTES.API.CART.REMOVE}?lineItemId=${siblingItem.id}`,
+                  {
+                    method: 'DELETE',
+                    headers: { 'x-cart-key': activeCartKey }
+                  }
+                )
+                if (!res.ok) {
+                  logger.error(
+                    { status: res.status, siblingItem },
+                    `${LOG_NAMESPACE}: removeLineItem — failed to remove package sibling item`
+                  )
+                  continue
+                }
+                const json: unknown = await res.json()
+                const parsed = ApiCartResponseSchema.safeParse(json)
+                if (!parsed.success || parsed.data.status !== 'success') {
+                  logger.error(
+                    { siblingItem },
+                    `${LOG_NAMESPACE}: removeLineItem — invalid response removing package sibling item`
+                  )
+                  continue
+                }
+                latestCart = parsed.data.data.cart
+                const keyInfo = CartKeyHelpers.fromApiResponse(parsed.data.data)
+                if (keyInfo && parsed.data.data.cartToken) {
+                  activeCartKey = keyInfo.cartKey
+                  activeTokenExpiry = keyInfo.tokenExpiry
+                }
+                const siblingMetaKey = getMetadataKeyToRemove(
+                  latestCart,
+                  siblingItem
+                )
+                if (siblingMetaKey) {
+                  updatedMetadata = updatedMetadata.filter(
+                    (m) => m.key !== siblingMetaKey
+                  )
+                }
               } catch (siblingError) {
                 logger.error(
                   { siblingError, siblingItem },
@@ -218,6 +252,18 @@ export const useCartRemoveLineItem = (): UseMutationResult<
                 )
               }
             }
+
+            const latestState =
+              qc.getQueryData<CartState>(CART_QUERY_KEY) ?? initialCartState
+            const nextState: CartState = {
+              ...latestState,
+              cartKey: activeCartKey,
+              tokenExpiry: activeTokenExpiry,
+              cartData: latestCart,
+              metadata: updatedMetadata
+            }
+            qc.setQueryData<CartState>(CART_QUERY_KEY, nextState)
+            cartRepository.write(nextState)
           }
         }
 
