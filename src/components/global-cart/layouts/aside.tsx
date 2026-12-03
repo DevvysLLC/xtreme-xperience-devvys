@@ -100,7 +100,7 @@ export const CartAside: FC<Props> = ({ className }) => {
           </span>
         </div>
 
-        {track && <CartLocation track={track} />}
+        {track && data?.contents?.hasCars && <CartLocation track={track} />}
 
         <div
           className={clsx(

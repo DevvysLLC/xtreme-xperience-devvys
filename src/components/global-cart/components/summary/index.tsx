@@ -496,7 +496,7 @@ export const CartSummary: FC = () => {
     <div className={styles.summary}>
       <h2 className={styles.summary__title}>{t('summary.title')}</h2>
 
-      {track && <CartLocation track={track} />}
+      {track && cart?.contents?.hasCars && <CartLocation track={track} />}
 
       {visibleLineItems.length > 0 && (
         <div className={styles.summary__itemsList}>
