@@ -22,7 +22,11 @@ const IFRAME_URL_RAW =
   process.env.NEXT_PUBLIC_ROCKET_REZ_PAYMENTS_API_IFRAME_URL
 
 const IFRAME_URL =
-  IFRAME_URL_RAW?.startsWith('https://') === true ? IFRAME_URL_RAW : null
+  IFRAME_URL_RAW?.startsWith('https://') === true
+    ? IFRAME_URL_RAW.endsWith('/')
+      ? IFRAME_URL_RAW
+      : `${IFRAME_URL_RAW}/`
+    : null
 
 const PARENT_REDIRECT_STATE_STORAGE_KEY =
   'checkout.payment.parent-redirect-state'
