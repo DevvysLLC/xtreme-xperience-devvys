@@ -28,3 +28,16 @@ export const createSchemaValidator =
     }
     return undefined
   }
+
+export const createOptionalSchemaValidator =
+  (schema: ZodSchema, formatMessage: string): ValidatorFn =>
+  ({ value }) => {
+    if (!value || value.trim() === '') {
+      return undefined
+    }
+    const result = schema.safeParse(value)
+    if (!result.success) {
+      return formatMessage
+    }
+    return undefined
+  }

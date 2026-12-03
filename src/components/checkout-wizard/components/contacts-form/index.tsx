@@ -10,6 +10,7 @@ import {
 } from '../../../../io/schemas'
 import type { TypedFormField } from '../../../../io/types'
 import {
+  createOptionalSchemaValidator,
   createRequiredValidator,
   createSchemaValidator
 } from '../../../../utils/form-validators'
@@ -459,14 +460,7 @@ export const ContactsForm: FC<Props> = ({ form, isGiftCard = false }) => {
           </legend>
           <div className={styles.form__fields}>
             {/* Recipient Name */}
-            <form.Field
-              name="recipientName"
-              validators={{
-                onChange: createRequiredValidator(
-                  t('fields.recipient_name_error_required')
-                )
-              }}
-            >
+            <form.Field name="recipientName">
               {(field: ContactsFormField) => (
                 <div
                   className={clsx(
@@ -476,7 +470,6 @@ export const ContactsForm: FC<Props> = ({ form, isGiftCard = false }) => {
                 >
                   <label htmlFor={field.name} className={styles.form__label}>
                     {t('fields.recipient_name')}
-                    <span className={styles.form__required}>*</span>
                   </label>
                   <input
                     id={field.name}
@@ -506,14 +499,12 @@ export const ContactsForm: FC<Props> = ({ form, isGiftCard = false }) => {
             <form.Field
               name="recipientEmail"
               validators={{
-                onChange: createSchemaValidator(
+                onChange: createOptionalSchemaValidator(
                   ContactEmailSchema,
-                  t('fields.recipient_email_error_required'),
                   t('fields.recipient_email_error')
                 ),
-                onBlur: createSchemaValidator(
+                onBlur: createOptionalSchemaValidator(
                   ContactEmailSchema,
-                  t('fields.recipient_email_error_required'),
                   t('fields.recipient_email_error')
                 )
               }}
@@ -527,7 +518,6 @@ export const ContactsForm: FC<Props> = ({ form, isGiftCard = false }) => {
                 >
                   <label htmlFor={field.name} className={styles.form__label}>
                     {t('fields.recipient_email')}
-                    <span className={styles.form__required}>*</span>
                   </label>
                   <input
                     id={field.name}
