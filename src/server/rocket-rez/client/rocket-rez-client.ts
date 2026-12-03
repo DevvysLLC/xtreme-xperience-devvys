@@ -60,7 +60,7 @@ export class RocketRezClient {
     this.authService = new AuthService(this.config.baseUrl)
   }
 
-  async authenticate(scopeOverride?: string): Promise<void> {
+  async authenticate(scopeOverride?: string): Promise<string> {
     const request: AuthTokenRequest = {
       client_id: this.config.clientId,
       client_secret: this.config.clientSecret,
@@ -73,15 +73,9 @@ export class RocketRezClient {
 
     const response = await this.authService.getToken(request)
     const token = response.data
+    const accessToken = token.access_token
 
-    this.accessToken = token.access_token
-    this.tokenExpiry = token.expiry
-      ? new Date(token.expiry)
-      : token.expires_in
-        ? new Date(Date.now() + token.expires_in * 1000)
-        : new Date(Date.now() + 3600 * 1000)
-
-    if (!this.accessToken) {
+    if (!accessToken) {
       throw new AppError('Access token not available', {
         traceTag: 'rocket-rez-client.authenticate'
       })
@@ -96,10 +90,22 @@ export class RocketRezClient {
       )
     }
 
-    this.productsService = new ProductsService(
-      this.config.baseUrl,
-      this.accessToken
-    )
+    // Only cache product-scoped tokens on the shared singleton instance
+    if (!scopeOverride) {
+      this.accessToken = accessToken
+      this.tokenExpiry = token.expiry
+        ? new Date(token.expiry)
+        : token.expires_in
+          ? new Date(Date.now() + token.expires_in * 1000)
+          : new Date(Date.now() + 3600 * 1000)
+
+      this.productsService = new ProductsService(
+        this.config.baseUrl,
+        accessToken
+      )
+    }
+
+    return accessToken
   }
 
   async refreshCartToken(
@@ -122,14 +128,7 @@ export class RocketRezClient {
         ? new Date(Date.now() + token.expires_in * 1000).toISOString()
         : null)
 
-    this.accessToken = token.access_token
-    this.tokenExpiry = token.expiry
-      ? new Date(token.expiry)
-      : token.expires_in
-        ? new Date(Date.now() + token.expires_in * 1000)
-        : new Date(Date.now() + 3600 * 1000)
-
-    if (!this.accessToken) {
+    if (!token.access_token) {
       throw new AppError('Access token not available', {
         traceTag: 'rocket-rez-client.refreshCartToken'
       })

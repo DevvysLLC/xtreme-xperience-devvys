@@ -61,17 +61,6 @@ export class CartService {
     return this.rocketRezClient
   }
 
-  private getRocketRezCartService(
-    userGuid: string
-  ): Promise<RocketRezCartService> {
-    if (!userGuid) {
-      throw new AppError('userGuid is required', {
-        traceTag: 'cart-service.getRocketRezCartService'
-      })
-    }
-    return this.ensureClient('cart-service').getCartService(undefined, userGuid)
-  }
-
   private async refreshAndGetCartService(
     cartKey: string,
     operationName: string,
@@ -169,13 +158,12 @@ export class CartService {
     const client = this.ensureClient('cart-service.createNewCart')
     logger.info({}, 'middleware.cart-service.createNewCart.clientEnsured')
 
-    // Re-authenticate to ensure we have a fresh client credentials token
-    // (not a cart token from a previous operation)
+    // Obtain a fresh, request-scoped client_credentials token (never mutating shared singleton state)
     logger.info({}, 'middleware.cart-service.createNewCart.reAuthenticating')
-    await client.authenticate('read_carts write_carts')
+    const clientToken = await client.authenticate('read_carts write_carts')
     logger.info({}, 'middleware.cart-service.createNewCart.reAuthenticated')
 
-    const cartService = await this.getRocketRezCartService(userGuid)
+    const cartService = await client.getCartService(clientToken, userGuid)
     logger.info(
       { tokenType: 'client_credentials', hasUserGuid: !!userGuid },
       'middleware.cart-service.createNewCart.gotBaseCartService'
