@@ -1,7 +1,9 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ROUTES } from '../../../../config/routes'
 import { logger } from '../../../../core/logger/logger'
 import {
   useCart,
@@ -30,6 +32,12 @@ const IFRAME_URL =
 
 const PARENT_REDIRECT_STATE_STORAGE_KEY =
   'checkout.payment.parent-redirect-state'
+const LAST_COMPLETED_ORDER_ID_STORAGE_KEY =
+  'checkout.payment.last-completed-order-id'
+
+type AffirmRedirectReturn =
+  | { status: 'success'; orderId: string | null }
+  | { status: 'failed' }
 
 type ParentRedirectState = {
   cartId: number | string
@@ -73,8 +81,9 @@ export const PaymentV2 = ({
   onPaymentComplete,
   onPaymentError
 }: PaymentProps = {}) => {
+  const router = useRouter()
   const t = useTranslations('payment_page')
-  const { data } = useCart()
+  const { data, isLoading: isCartLoading } = useCart()
   const cartData = data?.cartData
   const clientSecretMutation = useCheckoutGatewayClientSecret()
   const completeCart = useCartComplete()
@@ -95,6 +104,9 @@ export const PaymentV2 = ({
   const [resumePayment, setResumePayment] = useState<ResumePaymentState | null>(
     null
   )
+  const [affirmRedirectReturn, setAffirmRedirectReturn] =
+    useState<AffirmRedirectReturn | null>(null)
+  const affirmHandledRef = useRef(false)
 
   const userGuid = clientSecretMutation.data?.data?.userGuid ?? ''
   const paymentMethodId =
@@ -112,31 +124,31 @@ export const PaymentV2 = ({
     reset: csReset
   } = clientSecretMutation
   const isIframeEnvMissing = !IFRAME_URL
+  const isHandlingAffirmSuccess = affirmRedirectReturn?.status === 'success'
   const returnUrl = useMemo(() => {
     if (typeof window === 'undefined') {
       return null
     }
 
-    try {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('payment_intent_client_secret')
-      url.searchParams.delete('redirect_status')
-      url.searchParams.delete('payment_intent')
-      url.hash = 'checkout-iframe'
-      return url.toString()
-    } catch {
-      return `${window.location.origin}${window.location.pathname}#checkout-iframe`
-    }
+    return `${window.location.origin}${ROUTES.CHECKOUT.PAYMENT}#checkout-iframe`
   }, [])
 
   useEffect(() => {
-    if (isIframeEnvMissing) {
+    if (isIframeEnvMissing || isHandlingAffirmSuccess) {
       return
     }
     if (cartKey && !csData && !csIsPending && !csIsError) {
       csMutate(undefined)
     }
-  }, [isIframeEnvMissing, cartKey, csData, csIsPending, csIsError, csMutate])
+  }, [
+    isIframeEnvMissing,
+    isHandlingAffirmSuccess,
+    cartKey,
+    csData,
+    csIsPending,
+    csIsError,
+    csMutate
+  ])
 
   useEffect(() => {
     if (isIframeEnvMissing) {
@@ -152,6 +164,40 @@ export const PaymentV2 = ({
     }
 
     const url = new URL(window.location.href)
+    const paymentStatus = url.searchParams.get('payment_status')?.toLowerCase()
+    const orderIdParam = url.searchParams.get('order_id')
+
+    if (paymentStatus === 'success' || paymentStatus === 'failed') {
+      url.searchParams.delete('payment_status')
+      url.searchParams.delete('order_id')
+      window.history.replaceState({}, document.title, url.toString())
+
+      if (paymentStatus === 'success') {
+        const cleanedOrderId = orderIdParam?.trim() || null
+        if (cleanedOrderId) {
+          window.sessionStorage.setItem(
+            LAST_COMPLETED_ORDER_ID_STORAGE_KEY,
+            cleanedOrderId
+          )
+        }
+        logger.info(
+          { paymentStatus, orderId: cleanedOrderId },
+          'Payment: Affirm/redirect payment success detected'
+        )
+        setAffirmRedirectReturn({
+          status: 'success',
+          orderId: cleanedOrderId
+        })
+      } else {
+        logger.warn(
+          { paymentStatus },
+          'Payment: Affirm/redirect payment failed or cancelled'
+        )
+        setAffirmRedirectReturn({ status: 'failed' })
+      }
+      return
+    }
+
     const redirectClientSecret = url.searchParams.get(
       'payment_intent_client_secret'
     )
@@ -283,7 +329,14 @@ export const PaymentV2 = ({
       try {
         if (onPaymentComplete) {
           const result = await completeCart.mutateAsync(undefined)
-          await onPaymentComplete(String(result.order.externalId))
+          const resolvedOrderId = String(result.order.externalId)
+          if (typeof window !== 'undefined') {
+            window.sessionStorage.setItem(
+              LAST_COMPLETED_ORDER_ID_STORAGE_KEY,
+              resolvedOrderId
+            )
+          }
+          await onPaymentComplete(resolvedOrderId)
           return
         }
 
@@ -324,6 +377,62 @@ export const PaymentV2 = ({
     clearPersistedRedirectState()
     onPaymentError?.()
   }, [clearPersistedRedirectState, onPaymentError])
+
+  // Process Affirm / full-page redirect payment return (?payment_status=success|failed)
+  useEffect(() => {
+    if (!affirmRedirectReturn || affirmHandledRef.current) {
+      return
+    }
+
+    if (affirmRedirectReturn.status === 'failed') {
+      affirmHandledRef.current = true
+      setAffirmRedirectReturn(null)
+      handlePaymentError()
+      return
+    }
+
+    // Wait for cart hydration so cartKey is available for POST /api/v1/cart/complete
+    if (isCartLoading) {
+      return
+    }
+
+    affirmHandledRef.current = true
+    const fallbackOrderId =
+      affirmRedirectReturn.orderId ??
+      (typeof window !== 'undefined'
+        ? window.sessionStorage.getItem(LAST_COMPLETED_ORDER_ID_STORAGE_KEY)
+        : null)
+
+    if (cartKey) {
+      void handlePaymentSuccess({
+        orderId: fallbackOrderId ?? undefined,
+        status: 'success'
+      })
+      return
+    }
+
+    clearPersistedRedirectState()
+    if (fallbackOrderId) {
+      if (onPaymentComplete) {
+        void onPaymentComplete(fallbackOrderId)
+      } else {
+        router.replace(ROUTES.CHECKOUT.COMPLETE(fallbackOrderId))
+      }
+      return
+    }
+
+    // Customer re-entered payment_status=success without order_id and no active cart
+    router.replace(ROUTES.FRONTEND.HOME)
+  }, [
+    affirmRedirectReturn,
+    cartKey,
+    clearPersistedRedirectState,
+    handlePaymentError,
+    handlePaymentSuccess,
+    isCartLoading,
+    onPaymentComplete,
+    router
+  ])
 
   const resolvedCartId = resumePayment?.cartId ?? cartId
   const resolvedCartToken = resumePayment?.cartToken ?? cartToken
@@ -472,6 +581,20 @@ export const PaymentV2 = ({
       })
     }
   }, [cartTotal, csMutate, csReset, resetPaymentFlow, resumePayment])
+
+  if (isHandlingAffirmSuccess) {
+    return (
+      <div className={styles.body}>
+        <div className={styles.status}>
+          <CoreLoadingSpinner
+            showLabel={false}
+            className={styles.iframeSpinner}
+          />
+          <span>{t('status.loading')}</span>
+        </div>
+      </div>
+    )
+  }
 
   // Bail out immediately when the iframe env var is misconfigured.
   // No retry button: the env var won't appear at runtime.

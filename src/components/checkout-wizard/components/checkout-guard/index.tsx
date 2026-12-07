@@ -34,6 +34,7 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
 
   const [ready, setReady] = useState(false)
   const handledSubmitAtByPageRef = useRef<Record<string, string | null>>({})
+  const hasPaymentSuccessRedirectRef = useRef(false)
 
   // Complete page is post-checkout — cart is intentionally cleared after payment
   const isCompletePage = pathname.startsWith('/checkout/complete')
@@ -44,6 +45,46 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
         { pathname },
         'checkout-wizard-guard: complete page detected, skipping guard redirects'
       )
+      setReady(true)
+      return
+    }
+
+    // Handle full-page payment gateway redirects (e.g., Affirm returning with
+    // ?payment_status=success&order_id=... or ?payment_status=failed).
+    // Do not redirect to HOME if RocketRez already completed/cleared the cart.
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const paymentStatus = params.get('payment_status')?.toLowerCase()
+      if (paymentStatus === 'success' || paymentStatus === 'failed') {
+        if (pathname !== ROUTES.CHECKOUT.PAYMENT) {
+          logger.info(
+            { pathname, paymentStatus },
+            'checkout-wizard-guard: forwarding payment redirect params to payment page'
+          )
+          router.replace(`${ROUTES.CHECKOUT.PAYMENT}${window.location.search}`)
+          setReady(false)
+          return
+        }
+
+        if (paymentStatus === 'success') {
+          hasPaymentSuccessRedirectRef.current = true
+        }
+
+        logger.info(
+          { pathname, paymentStatus },
+          'checkout-wizard-guard: payment redirect detected on payment page, letting PaymentV2 handle it'
+        )
+        setReady(true)
+        return
+      }
+    }
+
+    // Stay on payment page while PaymentV2 completes an Affirm success return
+    // (even after PaymentV2 strips ?payment_status=success from the URL).
+    if (
+      pathname === ROUTES.CHECKOUT.PAYMENT &&
+      hasPaymentSuccessRedirectRef.current
+    ) {
       setReady(true)
       return
     }

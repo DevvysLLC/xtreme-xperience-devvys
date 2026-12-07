@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef } from 'react'
 import { ROUTES } from '../../../../config/routes'
@@ -17,11 +18,12 @@ import styles from './style.module.scss'
 const USE_PLACEHOLDER = false
 
 export const PaymentPage = () => {
+  const router = useRouter()
   const t = useTranslations('payment_page')
   const analytics = useAnalyticsEcommerceEvent()
   const cart = useCart()
   const addPaymentInfoTrackedRef = useRef(false)
-  const { isValid, save } = useCheckoutPagePayment()
+  const { save } = useCheckoutPagePayment()
   const { showToast } = useToast()
 
   // Track add_payment_info when user lands on payment page
@@ -41,15 +43,16 @@ export const PaymentPage = () => {
     async (orderId: string) => {
       await save({
         value: orderId,
-        pageIsValid: isValid,
+        pageIsValid: true,
         userHasSubmitted: true
       })
       showToast({
         message: t('toast.success'),
         type: 'success'
       })
+      router.replace(ROUTES.CHECKOUT.COMPLETE(orderId))
     },
-    [isValid, save, showToast, t]
+    [router, save, showToast, t]
   )
 
   const handlePaymentError = useCallback(() => {
