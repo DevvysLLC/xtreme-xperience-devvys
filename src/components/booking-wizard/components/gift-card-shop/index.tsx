@@ -271,8 +271,8 @@ export const GiftCardShop: React.FC<Props> = ({ className }) => {
       <div className={styles.giftcopy}>
         <h2>BIG DREAMS. THEIR CHOICE.</h2>
         <p>
-          Give them the freedom to choose their experience. No date or session
-          needed.
+          Give them the freedom to choose their experience. Use it toward any
+          Xtreme Xperience purchase. No date or session needed.
         </p>
 
         <div className={styles.eyebrow} id="giftamountlabel">
@@ -326,14 +326,16 @@ export const GiftCardShop: React.FC<Props> = ({ className }) => {
           aria-atomic="true"
         >
           <h3 className={styles.gift_benefit__title}>
-            WHAT ${selectedAmount.toLocaleString()} COVERS
+            WHAT ${selectedAmount.toLocaleString()} COULD GET THEM
           </h3>
           <p className={styles.gift_benefit__copy}>{benefitCopy}</p>
         </div>
 
         <p className={styles.gift_guidance}>
-          Experience ideas are based on our gift card guide. Pricing varies by
-          car, date, location and selected extras.
+          Gift cards can be used anywhere on our site toward drives, packages,
+          ride-alongs, add-ons, merchandise and more. Experience ideas are for
+          inspiration only. Pricing varies by car, date, location and selected
+          extras.
         </p>
 
         <button

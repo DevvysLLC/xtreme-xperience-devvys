@@ -207,7 +207,7 @@ export const EditGiftCardModal: FC<Props> = ({ isOpen, lineItem, onClose }) => {
 
           <div className={styles.covers}>
             <strong className={styles.covers__title}>
-              WHAT ${selectedAmount.toLocaleString()} COVERS
+              WHAT ${selectedAmount.toLocaleString()} COULD GET THEM
             </strong>
             <p className={styles.covers__desc}>{benefitCopy}</p>
           </div>
