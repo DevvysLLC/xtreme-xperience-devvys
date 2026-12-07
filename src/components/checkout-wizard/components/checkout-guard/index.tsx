@@ -20,6 +20,16 @@ import {
   getRedirectPathIfNeeded
 } from '../../config'
 
+const getUrlPaymentStatus = (): 'success' | 'failed' | null => {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  const status = new URLSearchParams(window.location.search)
+    .get('payment_status')
+    ?.toLowerCase()
+  return status === 'success' || status === 'failed' ? status : null
+}
+
 type Props = { children: ReactNode }
 
 export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
@@ -34,7 +44,11 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
 
   const [ready, setReady] = useState(false)
   const handledSubmitAtByPageRef = useRef<Record<string, string | null>>({})
-  const paymentRedirectStatusRef = useRef<'success' | 'failed' | null>(null)
+  // Read synchronously during initial render BEFORE child effects (PaymentV2)
+  // strip ?payment_status=... from the URL via history.replaceState.
+  const paymentRedirectStatusRef = useRef<'success' | 'failed' | null>(
+    getUrlPaymentStatus()
+  )
 
   // Complete page is post-checkout — cart is intentionally cleared after payment
   const isCompletePage = pathname.startsWith('/checkout/complete')
@@ -52,39 +66,27 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
     // Handle full-page payment gateway redirects (e.g., Affirm returning with
     // ?payment_status=success&order_id=... or ?payment_status=failed).
     // Do not redirect to HOME or /checkout/contacts while handling the return.
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      const paymentStatus = params.get('payment_status')?.toLowerCase()
-      if (paymentStatus === 'success' || paymentStatus === 'failed') {
-        if (pathname !== ROUTES.CHECKOUT.PAYMENT) {
-          logger.info(
-            { pathname, paymentStatus },
-            'checkout-wizard-guard: forwarding payment redirect params to payment page'
-          )
-          router.replace(`${ROUTES.CHECKOUT.PAYMENT}${window.location.search}`)
-          setReady(false)
-          return
-        }
-
-        paymentRedirectStatusRef.current = paymentStatus
-
+    const urlPaymentStatus = getUrlPaymentStatus()
+    if (urlPaymentStatus) {
+      paymentRedirectStatusRef.current = urlPaymentStatus
+      if (pathname !== ROUTES.CHECKOUT.PAYMENT) {
         logger.info(
-          { pathname, paymentStatus },
-          'checkout-wizard-guard: payment redirect detected on payment page, letting PaymentV2 handle it'
+          { pathname, paymentStatus: urlPaymentStatus },
+          'checkout-wizard-guard: forwarding payment redirect params to payment page'
         )
-        setReady(true)
+        router.replace(`${ROUTES.CHECKOUT.PAYMENT}${window.location.search}`)
+        setReady(false)
         return
       }
+    } else if (pathname !== ROUTES.CHECKOUT.PAYMENT) {
+      // User manually navigated away (e.g., clicked Back to /checkout/contacts)
+      paymentRedirectStatusRef.current = null
     }
 
-    // Stay on payment page while handling an Affirm return (even after PaymentV2
-    // strips ?payment_status=... from the URL), unless a failed return has an empty cart.
-    if (
-      pathname === ROUTES.CHECKOUT.PAYMENT &&
-      paymentRedirectStatusRef.current != null
-    ) {
+    const activePaymentStatus = paymentRedirectStatusRef.current
+    if (activePaymentStatus && pathname === ROUTES.CHECKOUT.PAYMENT) {
       if (
-        paymentRedirectStatusRef.current === 'failed' &&
+        activePaymentStatus === 'failed' &&
         !isLoading &&
         cart.contents.totalItems === 0
       ) {
@@ -92,6 +94,11 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
         setReady(false)
         return
       }
+
+      logger.info(
+        { pathname, paymentStatus: activePaymentStatus },
+        'checkout-wizard-guard: payment redirect detected on payment page, letting PaymentV2 handle it'
+      )
       setReady(true)
       return
     }
