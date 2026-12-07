@@ -34,7 +34,7 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
 
   const [ready, setReady] = useState(false)
   const handledSubmitAtByPageRef = useRef<Record<string, string | null>>({})
-  const hasPaymentSuccessRedirectRef = useRef(false)
+  const paymentRedirectStatusRef = useRef<'success' | 'failed' | null>(null)
 
   // Complete page is post-checkout — cart is intentionally cleared after payment
   const isCompletePage = pathname.startsWith('/checkout/complete')
@@ -51,7 +51,7 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
 
     // Handle full-page payment gateway redirects (e.g., Affirm returning with
     // ?payment_status=success&order_id=... or ?payment_status=failed).
-    // Do not redirect to HOME if RocketRez already completed/cleared the cart.
+    // Do not redirect to HOME or /checkout/contacts while handling the return.
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const paymentStatus = params.get('payment_status')?.toLowerCase()
@@ -66,9 +66,7 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
           return
         }
 
-        if (paymentStatus === 'success') {
-          hasPaymentSuccessRedirectRef.current = true
-        }
+        paymentRedirectStatusRef.current = paymentStatus
 
         logger.info(
           { pathname, paymentStatus },
@@ -79,12 +77,21 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
       }
     }
 
-    // Stay on payment page while PaymentV2 completes an Affirm success return
-    // (even after PaymentV2 strips ?payment_status=success from the URL).
+    // Stay on payment page while handling an Affirm return (even after PaymentV2
+    // strips ?payment_status=... from the URL), unless a failed return has an empty cart.
     if (
       pathname === ROUTES.CHECKOUT.PAYMENT &&
-      hasPaymentSuccessRedirectRef.current
+      paymentRedirectStatusRef.current != null
     ) {
+      if (
+        paymentRedirectStatusRef.current === 'failed' &&
+        !isLoading &&
+        cart.contents.totalItems === 0
+      ) {
+        router.replace(ROUTES.FRONTEND.HOME)
+        setReady(false)
+        return
+      }
       setReady(true)
       return
     }
