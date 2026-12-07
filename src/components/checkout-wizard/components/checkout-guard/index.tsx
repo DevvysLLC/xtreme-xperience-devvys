@@ -85,16 +85,6 @@ export const CheckoutWizardGuard: FC<Props> = ({ children }) => {
 
     const activePaymentStatus = paymentRedirectStatusRef.current
     if (activePaymentStatus && pathname === ROUTES.CHECKOUT.PAYMENT) {
-      if (
-        activePaymentStatus === 'failed' &&
-        !isLoading &&
-        cart.contents.totalItems === 0
-      ) {
-        router.replace(ROUTES.FRONTEND.HOME)
-        setReady(false)
-        return
-      }
-
       logger.info(
         { pathname, paymentStatus: activePaymentStatus },
         'checkout-wizard-guard: payment redirect detected on payment page, letting PaymentV2 handle it'
