@@ -66,21 +66,9 @@ export const ContactsPage: FC<Props> = () => {
   const qc = useQueryClient()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Determine if a gift card is being purchased
-  const isGiftCard = useMemo(() => {
-    const hasGiftCardInLineItems = cart?.cartData?.lineItems?.some((item) => {
-      const typeStr = String(item.productType ?? item.type ?? '').toLowerCase()
-      return (
-        typeStr === 'giftcard' ||
-        typeStr === 'gift_card' ||
-        typeStr === 'gift card'
-      )
-    })
-    const hasGiftCardInMetadata = cart?.metadata?.some(
-      (item) => item.type === 'gift_card'
-    )
-    return !!(hasGiftCardInLineItems || hasGiftCardInMetadata)
-  }, [cart?.cartData?.lineItems, cart?.metadata])
+  // Determine if a gift card is actually in the active cart line items
+  // (never rely on orphaned metadata entries left over from earlier removed gift cards)
+  const isGiftCard = Boolean(cart?.contents?.hasGiftCards)
 
   // Check if contact already exists in cart
   const existingContact = useMemo(() => {
