@@ -28,7 +28,7 @@ export const initGit = async ({ logger }: InitGitInput): Promise<SimpleGit> => {
   logger.trace('Setting commit author details')
   await git
     .addConfig('user.name', 'Autobot', false, 'local')
-    .addConfig('user.email', 'engineering@vaangroup.com', false, 'local')
+    .addConfig('user.email', 'devvysoperation@gmail.com', false, 'local')
 
   logger.trace('Adding `force-theirs` merge strategy')
   await git

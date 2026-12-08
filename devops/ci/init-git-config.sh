@@ -3,4 +3,4 @@
 set -Eeuo pipefail
 
 git config --global user.name 'Autobot'
-git config --global user.email 'engineering@vaangroup.com'
+git config --global user.email 'devvysoperation@gmail.com'

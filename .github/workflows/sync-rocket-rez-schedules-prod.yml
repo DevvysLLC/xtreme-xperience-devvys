@@ -34,7 +34,7 @@ jobs:
       - name: 'Init git config'
         run: |
           git config --global user.name 'Autobot'
-          git config --global user.email 'engineering@vaangroup.com'
+          git config --global user.email 'devvysoperation@gmail.com'
         # Workaround for No TTY issue
         shell: 'script -qec "bash {0}"'
 
