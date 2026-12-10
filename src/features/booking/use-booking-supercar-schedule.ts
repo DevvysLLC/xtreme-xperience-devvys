@@ -11,6 +11,8 @@ type SupercarGroup = BookingConfigFragment['supercars'][number]['supercars']
 
 const APEX_PACKAGE_PARENT_RATE_ID = 334
 const APEX_PACKAGE_CHILD_RATE_IDS = [263, 39, 37, 264] as const
+const ITALIAN_TITANS_PACKAGE_PARENT_RATE_ID = 380
+const ITALIAN_TITANS_PACKAGE_CHILD_RATE_IDS = [360] as const
 
 /**
  * Resolves all rate IDs for a supercar, dynamically detecting packages by category.
@@ -53,6 +55,16 @@ export const getRequiredRateIdsForSupercar = (
     )
   }
 
+  // Italian Titans Package (Ferrari 296 GTB parent 380 + Lamborghini Temerario $0 child 360).
+  if (
+    rocketRezSeatTypeId === ITALIAN_TITANS_PACKAGE_PARENT_RATE_ID ||
+    selectedRateName?.toLowerCase().includes('italian titan')
+  ) {
+    return Array.from(
+      new Set([rocketRezSeatTypeId, ...ITALIAN_TITANS_PACKAGE_CHILD_RATE_IDS])
+    )
+  }
+
   if (!categoryName) {
     return [rocketRezSeatTypeId]
   }
@@ -76,6 +88,7 @@ export const getRequiredRateIdsForSupercar = (
           'apex',
           'track attack',
           'italian legend',
+          'italian titan',
           'drive the fleet',
           'porsche gt'
         ]
