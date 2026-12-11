@@ -325,11 +325,14 @@ export class CartService {
     )
 
     const lineItems = request.lineItems.map((lineItem) => {
-      if (
-        lineItem.type === RocketRezProductType.EVENT ||
-        lineItem.type === RocketRezProductType.GIFTCARD
-      ) {
+      if (lineItem.type === RocketRezProductType.EVENT) {
         return lineItem
+      }
+
+      if (lineItem.type === RocketRezProductType.GIFTCARD) {
+        const giftCardItem = { ...lineItem }
+        delete giftCardItem.parentLineItemId
+        return giftCardItem
       }
 
       const parentFromRequestId = this.normalizeLineItemId(
@@ -449,10 +452,30 @@ export class CartService {
     if (rocketRezRequest.lineItems?.length) {
       try {
         const currentCartResponse = await context.cartService.getCart()
-        rocketRezRequest = this.enrichLinkedLineItems(
-          rocketRezRequest,
-          currentCartResponse.data.lineItems ?? []
-        )
+        if (
+          validCartKey &&
+          currentCartResponse.data.status &&
+          currentCartResponse.data.status !== 'Active'
+        ) {
+          logger.info(
+            { status: currentCartResponse.data.status },
+            'middleware.cart-service.addToCart.inactiveCartRecoveringWithNewCart'
+          )
+          context = await this.createNewCartContext(userGuid)
+          rocketRezRequest = {
+            ...rocketRezRequest,
+            lineItems: rocketRezRequest.lineItems.map((item) => {
+              const nextItem = { ...item }
+              delete nextItem.parentLineItemId
+              return nextItem
+            })
+          }
+        } else {
+          rocketRezRequest = this.enrichLinkedLineItems(
+            rocketRezRequest,
+            currentCartResponse.data.lineItems ?? []
+          )
+        }
       } catch (error) {
         logger.warn(
           { error },

@@ -84,13 +84,18 @@ export const CoreAddToCartForm: FC<CoreAddToCartFormProps> = (props) => {
         quantity: value.quantity
       }
 
-      const parentEventLineItem = (cart?.cartData?.lineItems ?? []).find(
-        (item) =>
-          item.type.toLowerCase() === RocketRezProductType.EVENT.toLowerCase()
-      )
+      const isGiftCard =
+        value.type.toLowerCase() === RocketRezProductType.GIFTCARD.toLowerCase()
 
-      if (parentEventLineItem) {
-        lineItem.parentLineItemId = parentEventLineItem.id
+      if (!isGiftCard) {
+        const parentEventLineItem = (cart?.cartData?.lineItems ?? []).find(
+          (item) =>
+            item.type.toLowerCase() === RocketRezProductType.EVENT.toLowerCase()
+        )
+
+        if (parentEventLineItem) {
+          lineItem.parentLineItemId = parentEventLineItem.id
+        }
       }
 
       const selectedDateTime =
