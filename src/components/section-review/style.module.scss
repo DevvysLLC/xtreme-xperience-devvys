@@ -104,7 +104,6 @@
   }
 
   &:global(.swiper) {
-    contain: layout paint;
     isolation: isolate;
     padding-inline: sg.spacing(regular);
     margin-inline: calc(sg.spacing(regular) * -1);

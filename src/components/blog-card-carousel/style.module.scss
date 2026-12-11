@@ -47,7 +47,6 @@
   }
 
   &:global(.swiper) {
-    contain: layout paint;
     isolation: isolate;
     margin-inline: calc(sg.spacing(large) * -1);
     padding-inline: calc(sg.spacing(large) - $gap) sg.spacing(large);

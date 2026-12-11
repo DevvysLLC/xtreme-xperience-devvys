@@ -11,6 +11,7 @@
 
   &__media {
     position: relative;
+    isolation: isolate;
     overflow: hidden;
     aspect-ratio: 1 / 1;
 
@@ -29,6 +30,7 @@
     top: sg.spacing(xsmall);
     left: sg.spacing(xsmall);
     z-index: 2;
+    transform: translate3d(0, 0, 0);
   }
 
   &__track {
@@ -38,6 +40,8 @@
       position: absolute;
       bottom: sg.spacing(regular);
       right: sg.spacing(regular);
+      z-index: 2;
+      transform: translate3d(0, 0, 0);
       max-width: u.rem-calc(160);
       width: 25%;
       display: block;

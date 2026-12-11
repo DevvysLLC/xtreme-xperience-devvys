@@ -56,7 +56,6 @@
   }
 
   &:global(.swiper) {
-    contain: layout paint;
     isolation: isolate;
     padding-inline: sg.spacing(regular);
     margin-inline: calc(sg.spacing(large) * -1) calc(sg.spacing(regular) * -1);
@@ -71,10 +70,6 @@
   &__slide {
     flex: 1 0 50%;
     padding-left: sg.spacing(regular);
-
-    // Optimize rendering of off-screen slides
-    content-visibility: auto;
-    contain-intrinsic-size: auto u.rem-calc(314);
   }
 
   &__actions {

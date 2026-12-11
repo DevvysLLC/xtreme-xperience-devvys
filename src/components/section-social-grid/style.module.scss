@@ -145,7 +145,6 @@
 .slider {
   width: 100%;
   opacity: 0;
-  contain: layout paint;
   isolation: isolate;
   @include sg.transition(opacity, 300);
 

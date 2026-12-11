@@ -1,6 +1,9 @@
 .gradient {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
   // Fix bug of displays with high pixel density
   width: 101%;
   height: 101%;
