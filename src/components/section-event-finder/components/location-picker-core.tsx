@@ -282,7 +282,6 @@ export const LocationPickerCore = ({
   const {
     tracks,
     events: trackEvents,
-    filteredTracks,
     markers,
     searchLocation,
     isLoading,
@@ -462,24 +461,25 @@ export const LocationPickerCore = ({
     [filteredEvents, filterSortBy, tracksDistanceMap]
   )
 
-  // Get unique track nicknames from filtered tracks to filter map markers
-  const filteredTrackNicknames = useMemo(() => {
-    const nicknames = new Set<string>()
-    for (const track of filteredTracks) {
-      const nickname = track.model?.nickname
-      if (nickname) {
-        nicknames.add(nickname)
+  // Get unique track keys from filtered events so tracks with no matching/enabled events don't show pins
+  const filteredEventTrackKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const event of filteredEvents) {
+      const key = getEventTrackKey(event)
+      if (key) {
+        keys.add(key)
       }
     }
-    return nicknames
-  }, [filteredTracks])
+    return keys
+  }, [filteredEvents])
 
-  // Prepare map markers - only show markers for tracks that have events matching the date filter
+  // Prepare map markers - only show markers for tracks that have events matching the search & date filter
   const mapMarkers: MapMarker[] = useMemo(() => {
     return markers
-      .filter(
-        (marker) => marker.label && filteredTrackNicknames.has(marker.label)
-      )
+      .filter((marker) => {
+        const key = marker.trackHandle ?? marker.label
+        return Boolean(key && filteredEventTrackKeys.has(key))
+      })
       .map((marker) => ({
         id: marker.id,
         latitude: marker.latitude,
@@ -487,7 +487,7 @@ export const LocationPickerCore = ({
         label: marker.label,
         trackHandle: marker.trackHandle
       }))
-  }, [markers, filteredTrackNicknames])
+  }, [markers, filteredEventTrackKeys])
 
   // Determine map center - use search location if available, otherwise default
   const mapCenter = useMemo(() => {
