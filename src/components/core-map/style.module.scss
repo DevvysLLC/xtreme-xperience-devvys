@@ -3,6 +3,8 @@
 
 .map {
   position: relative;
+  z-index: 0;
+  isolation: isolate;
   width: 100%;
   height: 100%;
 }
@@ -66,7 +68,7 @@
 
     &:hover,
     &:focus-visible {
-      z-index: 20;
+      z-index: 2;
       transform: translate(-50%, -100%) scale(1.16);
       outline: none;
     }
@@ -116,7 +118,7 @@
   position: absolute;
   top: sg.spacing(small);
   right: sg.spacing(small);
-  z-index: 30;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: u.rem-calc(6);
