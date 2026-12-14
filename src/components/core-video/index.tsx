@@ -66,6 +66,7 @@ export type Props = {
   posterSizes?: string | null
   preload?: 'metadata' | 'auto' | 'none'
   preferMp4?: boolean
+  posterOnly?: boolean
 }
 
 /**
@@ -101,7 +102,8 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
     disablePoster,
     posterSizes,
     preload,
-    preferMp4
+    preferMp4,
+    posterOnly = false
   } = propsData
 
   const [containerWidth, setContainerWidth] = useState<number | null>(null)
@@ -169,15 +171,21 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
 
   // Hero (first section): start playback immediately so the video element can load and paint for LCP; don't wait for inView.
   useLayoutEffect(() => {
+    if (posterOnly) {
+      return
+    }
     if (isFirstSection && autoplay) {
       play()
     }
-  }, [isFirstSection, autoplay, play])
+  }, [isFirstSection, autoplay, play, posterOnly])
 
   // Pause and eventually unmount the video player when it leaves the viewport.
   // Out-of-view response is debounced to protect against IntersectionObserver
   // bouncing (rapid true/false oscillations during re-renders).
   useEffect(() => {
+    if (posterOnly) {
+      return
+    }
     if (inView) {
       inViewKnownRef.current = true
     }
@@ -236,7 +244,7 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
         unmountTimeoutRef.current = null
       }, UNMOUNT_DELAY_SECONDS * SECOND)
     }, OUT_OF_VIEW_DEBOUNCE_MS)
-  }, [inView, autoplay, play, pause, setStatus, effectiveVideoId])
+  }, [inView, autoplay, play, pause, setStatus, effectiveVideoId, posterOnly])
 
   // Mark as mounted after first paint so conditional unmount matches server/client (avoids hydration mismatch)
   useEffect(() => {
@@ -390,9 +398,11 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
     }, POSTER_HIDE_DELAY_MS)
   }, [effectiveVideoId, setHasStartedPlaying])
 
-  const shouldRenderVideoPlayer = isFirstSection
-    ? true
-    : hasMounted && (inView || status !== 'unmounted')
+  const shouldRenderVideoPlayer = posterOnly
+    ? false
+    : isFirstSection
+      ? true
+      : hasMounted && (inView || status !== 'unmounted')
 
   if (!videoData) {
     return null
@@ -428,7 +438,7 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
         />
       ) : null}
 
-      {!hasOutsideControls && controls ? (
+      {!posterOnly && !hasOutsideControls && controls ? (
         <CoreVideoControls
           uniqueVideoId={effectiveVideoId}
           className={clsx(styles.controls, controlsClassName)}

@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { type FC, memo, useCallback, useId, useMemo } from 'react'
 import { isImage, isVideo } from '../../core/typescript/guards'
 import { useVideo, useVideoActions } from '../../core/video/use-video'
+import { useMediaQuery } from '../../core/viewport/use-media-query'
 import { CoreCta } from '../core-cta'
 import { CoreGradient } from '../core-gradient'
 import { CoreImage } from '../core-image'
@@ -22,9 +23,16 @@ const CoreMediaCardComponent: FC<Props> = ({ data, className }) => {
   const isMediaImage = useMemo(() => media && isImage(media), [media])
   const { play, pause, setMuted } = useVideoActions(videoId)
   const userInteracted = useVideo(videoId, (s) => s.userInteracted)
+  const canHoverPlay =
+    useMediaQuery('(hover: hover) and (pointer: fine)', {
+      defaultValue: false
+    }) === true
   const ctaTextOverride = cta?.seoTitle ?? cta?.title ?? null
 
   const handleMouseEnter = useCallback(() => {
+    if (!canHoverPlay) {
+      return
+    }
     if (
       isMediaVideo &&
       media &&
@@ -35,9 +43,12 @@ const CoreMediaCardComponent: FC<Props> = ({ data, className }) => {
       setMuted(true)
       play()
     }
-  }, [isMediaVideo, media, userInteracted, setMuted, play])
+  }, [canHoverPlay, isMediaVideo, media, userInteracted, setMuted, play])
 
   const handleMouseLeave = useCallback(() => {
+    if (!canHoverPlay) {
+      return
+    }
     if (
       isMediaVideo &&
       media &&
@@ -48,7 +59,7 @@ const CoreMediaCardComponent: FC<Props> = ({ data, className }) => {
       setMuted(false)
       pause()
     }
-  }, [isMediaVideo, media, userInteracted, setMuted, pause])
+  }, [canHoverPlay, isMediaVideo, media, userInteracted, setMuted, pause])
 
   return (
     <article
@@ -67,7 +78,12 @@ const CoreMediaCardComponent: FC<Props> = ({ data, className }) => {
 
       <div className={styles.card__media}>
         {isMediaVideo && media && isVideo(media) && (
-          <CoreVideo data={media} layout={'fill'} uniqueVideoId={videoId} />
+          <CoreVideo
+            data={media}
+            layout={'fill'}
+            uniqueVideoId={videoId}
+            posterOnly={!canHoverPlay}
+          />
         )}
 
         {isMediaImage && media && isImage(media) && (

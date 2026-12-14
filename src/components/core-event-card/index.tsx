@@ -5,6 +5,7 @@ import type { FC } from 'react'
 import { useCallback, useId } from 'react'
 import { isImage, isVideo } from '../../core/typescript/guards'
 import { useVideo, useVideoActions } from '../../core/video/use-video'
+import { useMediaQuery } from '../../core/viewport/use-media-query'
 import { getRecordLink } from '../../utils/get-record-link'
 import { CoreBadge } from '../core-badge'
 import { CoreCta } from '../core-cta'
@@ -42,21 +43,31 @@ export const CoreEventCard: FC<CoreEventCardProps> = ({
   const videoId = useId()
   const { play, pause, setMuted } = useVideoActions(videoId)
   const userInteracted = useVideo(videoId, (s) => s.userInteracted)
+  const canHoverPlay =
+    useMediaQuery('(hover: hover) and (pointer: fine)', {
+      defaultValue: false
+    }) === true
   const trackLink = trackConfig ? getRecordLink(trackConfig, 'track') : null
 
   const handleMouseEnter = useCallback(() => {
+    if (!canHoverPlay) {
+      return
+    }
     if (isVideo(media) && !media.autoplay && !userInteracted) {
       setMuted(true)
       play()
     }
-  }, [media, userInteracted, setMuted, play])
+  }, [canHoverPlay, media, userInteracted, setMuted, play])
 
   const handleMouseLeave = useCallback(() => {
+    if (!canHoverPlay) {
+      return
+    }
     if (isVideo(media) && !media.autoplay && !userInteracted) {
       setMuted(false)
       pause()
     }
-  }, [media, userInteracted, setMuted, pause])
+  }, [canHoverPlay, media, userInteracted, setMuted, pause])
 
   if (!enabled) {
     return null
@@ -86,6 +97,7 @@ export const CoreEventCard: FC<CoreEventCardProps> = ({
                 layout="fill"
                 uniqueVideoId={videoId}
                 controlsClassName={styles.card__media__controls}
+                posterOnly={!canHoverPlay}
               />
             )}
             {isImage(media) && <CoreImage data={media} layout="fill" />}
