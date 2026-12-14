@@ -1,28 +1,17 @@
 'use client'
 
 import clsx from 'clsx'
+import { type FC, useEffect, useRef, useState } from 'react'
 import {
-  type ComponentType,
-  type FC,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState
-} from 'react'
-import type { Props as CoreMapInternalProps, MapMarker } from './components/map'
+  CoreMapInternal,
+  type Props as CoreMapInternalProps,
+  type MapMarker
+} from './components/map'
 import { MapPlaceholder } from './components/placeholder'
 import styles from './style.module.scss'
 
 // Re-export types
 export type { MapMarker }
-
-// Lazy load the internal CoreMap component
-const CoreMapInternal: ComponentType<CoreMapInternalProps> = lazy(() =>
-  import('./components/map').then((mod) => ({
-    default: mod.CoreMapInternal
-  }))
-)
 
 // Center of lower 48 US states for static placeholder
 const DEFAULT_LAT = 39.833333
@@ -127,26 +116,14 @@ export const CoreMap: FC<Props> = ({
   return (
     <div ref={containerRef} className={clsx(styles.lazyWrapper, className)}>
       {shouldLoad ? (
-        <Suspense
-          fallback={
-            <MapPlaceholder
-              lat={lat}
-              lng={long}
-              zoom={zoom}
-              aspectRatio={aspectRatio}
-              showStaticImage={true}
-            />
-          }
-        >
-          <CoreMapInternal
-            lat={lat}
-            long={long}
-            zoom={zoom}
-            aspectRatio={aspectRatio}
-            interactive={!showStaticImage}
-            {...props}
-          />
-        </Suspense>
+        <CoreMapInternal
+          lat={lat}
+          long={long}
+          zoom={zoom}
+          aspectRatio={aspectRatio}
+          interactive={!showStaticImage}
+          {...props}
+        />
       ) : (
         <MapPlaceholder
           lat={lat}
