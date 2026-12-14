@@ -5,14 +5,6 @@
   position: relative;
   width: 100%;
   height: 100%;
-
-  :global(.mapboxgl-ctrl-logo) {
-    display: none;
-  }
-
-  :global(.mapboxgl-ctrl-bottom-right) {
-    display: none;
-  }
 }
 
 .container {
@@ -21,28 +13,149 @@
   height: 100%;
 }
 
-.loading {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: sg.font-family(barlow-semi-condensed);
-  font-size: sg.font-size(regular);
-  color: sg.color(white);
-  background-color: sg.color(black-80);
+.svgViewport {
+  overflow: hidden;
+  background-color: #dfdfe1;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &--interactive {
+    touch-action: pan-y;
+  }
+
+  &--pannable {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  &--dragging {
+    cursor: grabbing;
+  }
 }
 
-.error {
+.svgMap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pinsLayer {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pinButton {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: default;
+  z-index: 1;
+  transition: transform 150ms ease;
+
+  &--clickable {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      z-index: 20;
+      transform: translate(-50%, -100%) scale(1.16);
+      outline: none;
+    }
+
+    &:hover .pinTooltip,
+    &:focus-visible .pinTooltip {
+      opacity: 1;
+      transform: translate(-50%, -4px);
+    }
+  }
+}
+
+.pinIcon {
+  display: block;
+  width: u.rem-calc(20);
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+
+  @include sg.min(laptopSmall) {
+    width: u.rem-calc(23);
+  }
+}
+
+.pinTooltip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translate(-50%, 0);
+  padding: u.rem-calc(4) u.rem-calc(8);
+  border-radius: u.rem-calc(4);
+  background-color: sg.color(black);
+  color: sg.color(white);
   font-family: sg.font-family(barlow-semi-condensed);
-  font-size: sg.font-size(regular);
-  color: sg.color(error);
-  background-color: sg.color(black-80);
+  font-size: sg.font-size(xsmall);
+  font-weight: sg.font-weight(600);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.controls {
+  position: absolute;
+  top: sg.spacing(small);
+  right: sg.spacing(small);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: u.rem-calc(6);
+}
+
+.controlButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: u.rem-calc(36);
+  height: u.rem-calc(36);
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: u.rem-calc(6);
+  background-color: sg.color(white);
+  color: sg.color(black);
+  font-family: sg.font-family(barlow-semi-condensed);
+  font-size: u.rem-calc(20);
+  font-weight: sg.font-weight(600);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: #f4f4f5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid sg.color(orange);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 }
 
 /* ===================================================== */
@@ -64,7 +177,7 @@
   overflow: hidden;
   width: 100%;
   height: 100%;
-  background-color: sg.color(black-80);
+  background-color: #dfdfe1;
 
   &__image {
     position: absolute;
@@ -72,46 +185,5 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-
-  &__overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: sg.spacing(small);
-    background: rgba(0, 0, 0, 0.3);
-  }
-
-  &__text {
-    font-family: sg.font-family(barlow-semi-condensed);
-    font-size: sg.font-size(regular);
-    color: sg.color(white);
-  }
-
-  &__spinner {
-    width: u.rem-calc(32);
-    height: u.rem-calc(32);
-    border: u.rem-calc(3) solid rgba(255, 255, 255, 0.3);
-    border-top-color: sg.color(orange);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-
-  &__pin {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -100%);
-    z-index: 1;
-    pointer-events: none;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
   }
 }

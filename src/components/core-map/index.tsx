@@ -126,7 +126,7 @@ export const CoreMap: FC<Props> = ({
 
   return (
     <div ref={containerRef} className={clsx(styles.lazyWrapper, className)}>
-      {shouldLoad && !showStaticImage ? (
+      {shouldLoad ? (
         <Suspense
           fallback={
             <MapPlaceholder
@@ -143,6 +143,7 @@ export const CoreMap: FC<Props> = ({
             long={long}
             zoom={zoom}
             aspectRatio={aspectRatio}
+            interactive={!showStaticImage}
             {...props}
           />
         </Suspense>
