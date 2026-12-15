@@ -67,7 +67,12 @@
     &:hover .pinTooltip,
     &:focus-visible .pinTooltip {
       opacity: 1;
-      transform: translate(-50%, -4px);
+      transform: translate(var(--tooltip-x, -50%), -4px);
+    }
+
+    &:hover .pinTooltip--below,
+    &:focus-visible .pinTooltip--below {
+      transform: translate(var(--tooltip-x, -50%), 4px);
     }
   }
 
@@ -112,10 +117,11 @@
 }
 
 .pinTooltip {
+  --tooltip-x: -50%;
   position: absolute;
   bottom: calc(100% + 4px);
   left: 50%;
-  transform: translate(-50%, 0);
+  transform: translate(var(--tooltip-x), 0);
   padding: u.rem-calc(4) u.rem-calc(8);
   border-radius: u.rem-calc(4);
   background-color: sg.color(black);
@@ -131,6 +137,22 @@
     opacity 150ms ease,
     transform 150ms ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+
+  &--alignLeft {
+    --tooltip-x: 0%;
+    left: -8px;
+  }
+
+  &--alignRight {
+    --tooltip-x: 0%;
+    left: auto;
+    right: -8px;
+  }
+
+  &--below {
+    bottom: auto;
+    top: calc(100% + 4px);
+  }
 }
 
 /* ===================================================== */

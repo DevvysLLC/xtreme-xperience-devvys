@@ -193,7 +193,10 @@ export const CoreMapInternal: FC<Props> = ({
             const isHighlighted =
               isSelected || Boolean(highlightedSet && highlightedSet.has(pin.id))
             const isDimmed = hasFilterHighlight && !isHighlighted
-            const label = pin.label ?? tIcon('pin')
+            const label = (pin.label ?? tIcon('pin')).trim()
+            const alignLeft = leftPct < 24
+            const alignRight = leftPct > 76
+            const placeBelow = topPct < 18
 
             return (
               <button
@@ -221,8 +224,16 @@ export const CoreMapInternal: FC<Props> = ({
               >
                 <Pin ariaLabel={label} className={styles.pinIcon} />
                 {pin.label && projectedMarkers.length > 0 && (
-                  <span className={styles.pinTooltip} aria-hidden="true">
-                    {pin.label}
+                  <span
+                    className={clsx(
+                      styles.pinTooltip,
+                      alignLeft && styles['pinTooltip--alignLeft'],
+                      alignRight && styles['pinTooltip--alignRight'],
+                      placeBelow && styles['pinTooltip--below']
+                    )}
+                    aria-hidden="true"
+                  >
+                    {label}
                   </span>
                 )}
               </button>
