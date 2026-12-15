@@ -30,6 +30,10 @@ export const HeaderWrapper = ({ children }: Props) => {
       const nextHeight = Math.ceil(headerEl.getBoundingClientRect().height)
       if (nextHeight > 0) {
         setHeaderHeight(nextHeight)
+        document.documentElement.style.setProperty(
+          '--header-height',
+          `${nextHeight}px`
+        )
       }
     }
 

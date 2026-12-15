@@ -376,7 +376,7 @@
 
   @include sg.min(laptopSmall) {
     position: sticky;
-    top: calc(var(--header-height, 80px) + #{sg.spacing(regular)});
+    top: calc(var(--header-height, 140px) + #{sg.spacing(regular)});
   }
 }
 
