@@ -49,7 +49,7 @@ export const useTracksSortedByDistance = (
   } = useMapboxGeocode(debouncedSearchQuery)
 
   // Determine which coordinates to use for distance calculation
-  // Priority: 1. Explicit coordinates, 2. Geocoded search result, 3. User's stored location
+  // Priority: 1. Explicit coordinates, 2. Geocoded search result, 3. User's stored coordinates, 4. Selected home track location
   const sortCoordinates = useMemo(() => {
     if (coordinates) {
       return coordinates
@@ -66,8 +66,21 @@ export const useTracksSortedByDistance = (
         longitude: location.longitude
       }
     }
+    const homeTrackLocation = location?.track?.model?.location
+    if (homeTrackLocation?.latitude && homeTrackLocation?.longitude) {
+      return {
+        latitude: homeTrackLocation.latitude,
+        longitude: homeTrackLocation.longitude
+      }
+    }
     return null
-  }, [coordinates, geocodeResult, location?.latitude, location?.longitude])
+  }, [
+    coordinates,
+    geocodeResult,
+    location?.latitude,
+    location?.longitude,
+    location?.track?.model?.location
+  ])
 
   const sortedTracksByDistance = useMemo((): TrackWithDistance[] => {
     if (!tracksData || !hasAllTracks(tracksData)) {
@@ -94,7 +107,13 @@ export const useTracksSortedByDistance = (
           (item) => item.track.id !== homeTrack.id
         )
         return [
-          { ...homeTrackItem, isNearestTrack: false },
+          {
+            ...homeTrackItem,
+            distance: Number.isFinite(homeTrackItem.distance)
+              ? homeTrackItem.distance
+              : 0,
+            isNearestTrack: false
+          },
           ...tracksWithoutHome
         ]
       }

@@ -22,8 +22,12 @@ import {
   useTracksFiltered,
   useTracksSortedByDistance
 } from '../../../features/tracks'
+import { getRecordLink } from '../../../utils/get-record-link'
 import { isEventPassed } from '../../../utils/is-event-passed'
+import { BookingEventCta } from '../../booking-event-cta'
 import { BookingLocationCta } from '../../booking-location-cta'
+import { CoreCta } from '../../core-cta'
+import { CoreDate } from '../../core-date'
 import { CoreMap, type MapMarker } from '../../core-map'
 import { DEFAULT_LAT, DEFAULT_LONG } from '../../core-map/config'
 import styles from '../style.module.scss'
@@ -216,6 +220,7 @@ export const LocationPickerCore = ({
     latitude: number
     longitude: number
   } | null>(null)
+  const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null)
   const [searchSource, setSearchSource] = useState<SearchSource>(
     effectiveInitialValue.trim() ? 'track' : 'user'
   )
@@ -264,6 +269,7 @@ export const LocationPickerCore = ({
       if (!label && !initialSearchValue) {
         setSearchSource('user')
         setSelectedMarkerCoordinates(null)
+        setSelectedMarkerId(null)
         setSearchQuery('')
         setFilterSortBy('distance-asc')
         onSearchChange?.('')
@@ -282,21 +288,30 @@ export const LocationPickerCore = ({
   const {
     tracks,
     events: trackEvents,
-    markers,
     searchLocation,
     isLoading,
     isGeocoding
   } = useTracksFiltered(searchQuery)
 
-  // When the location store has coordinates, use them directly for distance
-  // calculation instead of geocoding the search text (which may be a track
-  // name that geocodes to the wrong place)
+  // When the location store has coordinates (from browser geolocation or the header's selected home track),
+  // use them directly for distance calculation instead of geocoding the search text
   const locationCoordinates = useMemo(() => {
     if (location?.latitude && location?.longitude) {
       return { latitude: location.latitude, longitude: location.longitude }
     }
+    const homeTrackLocation = location?.track?.model?.location
+    if (homeTrackLocation?.latitude && homeTrackLocation?.longitude) {
+      return {
+        latitude: homeTrackLocation.latitude,
+        longitude: homeTrackLocation.longitude
+      }
+    }
     return null
-  }, [location?.latitude, location?.longitude])
+  }, [
+    location?.latitude,
+    location?.longitude,
+    location?.track?.model?.location
+  ])
 
   const selectedTrackCoordinates = useMemo(() => {
     if (searchSource !== 'track') {
@@ -371,6 +386,7 @@ export const LocationPickerCore = ({
     (query: string) => {
       setSearchSource('user')
       setSelectedMarkerCoordinates(null)
+      setSelectedMarkerId(null)
       setSearchQuery(query)
       setFilterSortBy(query.trim() ? 'distance-asc' : 'date-asc')
       onSearchChange?.(query)
@@ -378,32 +394,31 @@ export const LocationPickerCore = ({
     [onSearchChange]
   )
 
+  const handleClearPinSelection = useCallback(() => {
+    setSelectedMarkerId(null)
+    setSelectedMarkerCoordinates(null)
+    if (searchSource === 'marker') {
+      setSearchSource('user')
+      setSearchQuery('')
+      setFilterSortBy('distance-asc')
+      onSearchChange?.('')
+    }
+  }, [searchSource, onSearchChange])
+
   const handleMarkerClick = useCallback(
     (marker: MapMarker) => {
-      // 1. Direct track handle on marker
-      if (marker.trackHandle) {
-        router.push(`${ROUTES.FRONTEND.TRACKS.LISTING}/${marker.trackHandle}`)
+      // Clicking the already-selected pin clears the selection
+      if (selectedMarkerId === marker.id) {
+        setSelectedMarkerId(null)
+        setSelectedMarkerCoordinates(null)
+        setSearchSource('user')
+        setSearchQuery('')
+        setFilterSortBy('distance-asc')
+        onSearchChange?.('')
         return
       }
 
-      // 2. Lookup handle from tracks by nickname or title
-      const matchedTrack = tracks.find((track) => {
-        const nickname = track.model?.nickname?.trim().toLowerCase()
-        const trackTitle = track.config?.title?.trim().toLowerCase()
-        const markerLabel = marker.label?.trim().toLowerCase()
-        return (
-          (nickname && nickname === markerLabel) ||
-          (trackTitle && trackTitle === markerLabel)
-        )
-      })
-
-      const trackHandle = matchedTrack?.config?.handle
-      if (trackHandle) {
-        router.push(`${ROUTES.FRONTEND.TRACKS.LISTING}/${trackHandle}`)
-        return
-      }
-
-      // 3. Secondary fallback: filtering and scroll
+      setSelectedMarkerId(marker.id)
       setSearchSource('marker')
       setSelectedMarkerCoordinates({
         latitude: marker.latitude,
@@ -416,14 +431,17 @@ export const LocationPickerCore = ({
         onSearchChange?.(marker.label)
       }
 
-      requestAnimationFrame(() => {
-        initMainBus().send({
-          name: SCROLL_TO_SECTION_MESSAGE_NAME,
-          details: { id: sectionContentId }
+      // On mobile/tablet where the event list sits below the map, scroll smoothly to the filtered list
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        requestAnimationFrame(() => {
+          initMainBus().send({
+            name: SCROLL_TO_SECTION_MESSAGE_NAME,
+            details: { id: sectionContentId }
+          })
         })
-      })
+      }
     },
-    [router, tracks, onSearchChange, sectionContentId]
+    [selectedMarkerId, onSearchChange, sectionContentId]
   )
 
   const handleDateRangeChange = useCallback(
@@ -442,6 +460,7 @@ export const LocationPickerCore = ({
       if (sortBy === 'date-asc') {
         setSearchSource('user')
         setSelectedMarkerCoordinates(null)
+        setSelectedMarkerId(null)
         setSearchQuery('')
         onSearchChange?.('')
       }
@@ -461,7 +480,7 @@ export const LocationPickerCore = ({
     [filteredEvents, filterSortBy, tracksDistanceMap]
   )
 
-  // Get unique track keys from filtered events so tracks with no matching/enabled events don't show pins
+  // Get unique track keys from filtered events (search + date range) for highlighting matching pins
   const filteredEventTrackKeys = useMemo(() => {
     const keys = new Set<string>()
     for (const event of filteredEvents) {
@@ -473,21 +492,100 @@ export const LocationPickerCore = ({
     return keys
   }, [filteredEvents])
 
-  // Prepare map markers - only show markers for tracks that have events matching the search & date filter
-  const mapMarkers: MapMarker[] = useMemo(() => {
-    return markers
+  // Always show all active US tracks (tracks with at least 1 enabled event) on the fixed map
+  // so users keep full geographic context and can click any other pin at any time.
+  const allActiveMapMarkers: MapMarker[] = useMemo(() => {
+    const activeEventTrackKeys = new Set<string>()
+    for (const track of tracks) {
+      const trackEventsList = track.model?.events ?? []
+      for (const event of trackEventsList) {
+        if (!event.model?.enabled) {
+          continue
+        }
+        const key = getEventTrackKey(event)
+        if (key) {
+          activeEventTrackKeys.add(key)
+        }
+      }
+    }
+
+    const activeMarkers: MapMarker[] = []
+    for (const track of tracks) {
+      const loc = track.model?.location
+      if (!loc?.latitude || !loc?.longitude) {
+        continue
+      }
+      const handle = track.config?.handle ?? undefined
+      const label = track.model?.nickname ?? track.config?.title ?? undefined
+      const key = handle ?? label
+      if (!key || !activeEventTrackKeys.has(key)) {
+        continue
+      }
+      activeMarkers.push({
+        id: track.id,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        label,
+        trackHandle: handle
+      })
+    }
+    return activeMarkers
+  }, [tracks])
+
+  const hasActiveFilter = Boolean(
+    searchQuery.trim() || filterStartDate || filterEndDate || selectedMarkerId
+  )
+
+  const highlightedMarkerIds = useMemo(() => {
+    if (!hasActiveFilter) {
+      return undefined
+    }
+    if (selectedMarkerId) {
+      return [selectedMarkerId]
+    }
+    return allActiveMapMarkers
       .filter((marker) => {
         const key = marker.trackHandle ?? marker.label
         return Boolean(key && filteredEventTrackKeys.has(key))
       })
-      .map((marker) => ({
-        id: marker.id,
-        latitude: marker.latitude,
-        longitude: marker.longitude,
-        label: marker.label,
-        trackHandle: marker.trackHandle
-      }))
-  }, [markers, filteredEventTrackKeys])
+      .map((marker) => marker.id)
+  }, [
+    hasActiveFilter,
+    selectedMarkerId,
+    allActiveMapMarkers,
+    filteredEventTrackKeys
+  ])
+
+  const selectedTrackPreview = useMemo(() => {
+    if (!selectedMarkerId) {
+      return null
+    }
+    const track = tracks.find((tItem) => tItem.id === selectedMarkerId)
+    if (!track) {
+      return null
+    }
+    const upcomingEvents = (track.model?.events ?? [])
+      .filter(
+        (ev) =>
+          Boolean(ev.model?.enabled) &&
+          !isEventPassed(ev.model?.startDate, ev.model?.endDate)
+      )
+      .sort((a, b) => {
+        const ta = a.model?.startDate ? new Date(a.model.startDate).getTime() : Infinity
+        const tb = b.model?.startDate ? new Date(b.model.startDate).getTime() : Infinity
+        return ta - tb
+      })
+
+    const nextBookableEvent =
+      upcomingEvents.find((ev) => !ev.model?.soldOut) ?? null
+
+    return {
+      track,
+      upcomingEvents: upcomingEvents.slice(0, 2),
+      nextBookableEvent,
+      trackLink: track.config ? getRecordLink(track.config, 'track') : null
+    }
+  }, [selectedMarkerId, tracks])
 
   // Determine map center - use search location if available, otherwise default
   const mapCenter = useMemo(() => {
@@ -556,14 +654,91 @@ export const LocationPickerCore = ({
       </div>
 
       <div className={styles.section__media}>
-        <CoreMap
-          lat={mapCenter.lat}
-          long={mapCenter.long}
-          markers={mapMarkers}
-          aspectRatio="1 / 1"
-          zoom={searchLocation ? 12 : 3}
-          onMarkerClick={handleMarkerClick}
-        />
+        <div className={styles.mapFrame}>
+          <CoreMap
+            lat={mapCenter.lat}
+            long={mapCenter.long}
+            markers={allActiveMapMarkers}
+            highlightedMarkerIds={highlightedMarkerIds}
+            selectedMarkerId={selectedMarkerId}
+            aspectRatio="16 / 10"
+            onMarkerClick={handleMarkerClick}
+          />
+
+          {selectedTrackPreview && (
+            <div className={styles.mapPreview} role="region" aria-live="polite">
+              <div className={styles.mapPreview__header}>
+                <div>
+                  <p className={styles.mapPreview__location}>
+                    {[
+                      selectedTrackPreview.track.model?.city,
+                      selectedTrackPreview.track.model?.state
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                  <h3 className={styles.mapPreview__title}>
+                    {selectedTrackPreview.track.model?.nickname ??
+                      selectedTrackPreview.track.config?.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className={styles.mapPreview__close}
+                  onClick={handleClearPinSelection}
+                  aria-label="Close track preview"
+                >
+                  ×
+                </button>
+              </div>
+
+              {selectedTrackPreview.upcomingEvents.length > 0 && (
+                <div className={styles.mapPreview__dates}>
+                  {selectedTrackPreview.upcomingEvents.map((ev) =>
+                    ev.model?.startDate ? (
+                      <span
+                        key={ev.model.id}
+                        className={styles.mapPreview__datePill}
+                      >
+                        <CoreDate
+                          start={ev.model.startDate}
+                          end={ev.model.endDate ?? undefined}
+                          monthVariant="short"
+                        />
+                        {ev.model.soldOut ? ` (${t('event.sold_out')})` : ''}
+                      </span>
+                    ) : null
+                  )}
+                </div>
+              )}
+
+              <div className={styles.mapPreview__actions}>
+                {selectedTrackPreview.nextBookableEvent && (
+                  <BookingEventCta
+                    event={selectedTrackPreview.nextBookableEvent}
+                    track={selectedTrackPreview.track}
+                    onReadyNavigate={() => {
+                      router.push(ROUTES.BOOKING.HOME)
+                    }}
+                    layoutType="button"
+                    styleType="black"
+                    sizeType="small"
+                    text={t('event.book_now')}
+                  />
+                )}
+                {selectedTrackPreview.trackLink && (
+                  <CoreCta
+                    href={selectedTrackPreview.trackLink}
+                    layoutType="underline"
+                    styleType="black"
+                    sizeType="small"
+                    text={t('event.view_track')}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
