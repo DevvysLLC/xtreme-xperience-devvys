@@ -10,6 +10,7 @@ import {
   useCartComplete,
   useCartState
 } from '../../../../features/cart'
+import { cartRepository } from '../../../../features/cart/repository'
 import {
   useCheckoutGatewayClientSecret,
   useRocketRezPayment
@@ -38,6 +39,24 @@ const LAST_COMPLETED_ORDER_ID_STORAGE_KEY =
 type AffirmRedirectReturn =
   | { status: 'success'; orderId: string | null }
   | { status: 'failed' }
+
+const readInitialAffirmRedirectReturn = (): AffirmRedirectReturn | null => {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  const params = new URLSearchParams(window.location.search)
+  const paymentStatus = params.get('payment_status')?.toLowerCase()
+  if (paymentStatus === 'success') {
+    return {
+      status: 'success',
+      orderId: params.get('order_id')?.trim() || null
+    }
+  }
+  if (paymentStatus === 'failed') {
+    return { status: 'failed' }
+  }
+  return null
+}
 
 type ParentRedirectState = {
   cartId: number | string
@@ -105,7 +124,9 @@ export const PaymentV2 = ({
     null
   )
   const [affirmRedirectReturn, setAffirmRedirectReturn] =
-    useState<AffirmRedirectReturn | null>(null)
+    useState<AffirmRedirectReturn | null>(() =>
+      readInitialAffirmRedirectReturn()
+    )
   const affirmHandledRef = useRef(false)
 
   const userGuid = clientSecretMutation.data?.data?.userGuid ?? ''
@@ -402,8 +423,9 @@ export const PaymentV2 = ({
       (typeof window !== 'undefined'
         ? window.sessionStorage.getItem(LAST_COMPLETED_ORDER_ID_STORAGE_KEY)
         : null)
+    const effectiveCartKey = cartKey ?? cartRepository.read()?.cartKey ?? null
 
-    if (cartKey) {
+    if (effectiveCartKey) {
       void handlePaymentSuccess({
         orderId: fallbackOrderId ?? undefined,
         status: 'success'

@@ -36,7 +36,20 @@ export const CompletePage = ({ id }: CompletPageProps) => {
   const order = orderData?.order
   const lineItems = order?.lineItems ?? []
 
-  const isValidOrder = orderId && orderData && order && lineItems.length > 0
+  const isValidOrder = Boolean(
+    orderId && orderData && order && lineItems.length > 0
+  )
+  const hasClearedFallbackRef = useRef(false)
+
+  // If the guest arrived via payment redirect (e.g., Affirm) with an orderId but
+  // the order wasn't persisted to our local DB (e.g., in-app browser lost cartKey),
+  // clear any lingering local cart/checkout state and show the confirmation screen.
+  useEffect(() => {
+    if (!isLoading && !isValidOrder && orderId && !hasClearedFallbackRef.current) {
+      hasClearedFallbackRef.current = true
+      clearAfterComplete()
+    }
+  }, [isLoading, isValidOrder, orderId, clearAfterComplete])
 
   // Redirect to the order page if this order has already been viewed
   useEffect(() => {
@@ -117,6 +130,8 @@ export const CompletePage = ({ id }: CompletPageProps) => {
       <div className={styles.complete__content}>
         {isLoading ? (
           <p>{t('status.loading')}</p>
+        ) : !isValidOrder && orderId ? (
+          <p>{t('status.confirmed')}</p>
         ) : !isValidOrder ? (
           <p>{t('error.missing_order_id')}</p>
         ) : null}
@@ -124,13 +139,13 @@ export const CompletePage = ({ id }: CompletPageProps) => {
 
       <div className={styles.complete__summary}></div>
 
-      <CoreLoadingGuard />
+      {(isLoading || isValidOrder) && <CoreLoadingGuard />}
 
       <PageFooter
         backText={t('button.home')}
         backHref={ROUTES.FRONTEND.HOME}
-        submitText={t('button.view_order')}
-        onSubmit={handleViewOrder}
+        submitText={isValidOrder ? t('button.view_order') : undefined}
+        onSubmit={isValidOrder ? handleViewOrder : undefined}
       />
     </section>
   )

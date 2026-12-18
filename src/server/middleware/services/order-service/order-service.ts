@@ -87,14 +87,11 @@ export class OrderService {
 
     const existing = existingOrder[0]
     if (existing) {
-      logger.warn(
+      logger.info(
         { orderId, uid: existing.uid },
-        'order-service.createOrder.duplicate'
+        'order-service.createOrder.duplicate — returning existing order'
       )
-      throw new AppError('Order already exists', {
-        traceTag: 'order-service.createOrder',
-        orderId
-      })
+      return this.toOrderResponse(existing)
     }
 
     const primaryContact = order.contacts?.find((contact) => contact.isPrimary)

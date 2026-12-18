@@ -1598,7 +1598,8 @@
       "view_order": "View Order Details"
     },
     "status": {
-      "loading": "Loading your order..."
+      "loading": "Loading your order...",
+      "confirmed": "Your payment has been received. A confirmation email with your booking details will be sent shortly."
     },
     "error": {
       "missing_order_id": "Could not find your order. Please check your order ID and try again."
