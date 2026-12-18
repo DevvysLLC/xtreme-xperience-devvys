@@ -98,16 +98,12 @@ export const CoreAddToCartForm: FC<CoreAddToCartFormProps> = (props) => {
         }
       }
 
-      const selectedDateTime =
-        cart?.metadata.find((meta) => meta.type === 'car')?.properties?.date ??
-        null
-
       try {
         const qty = value.quantity ?? 1
         await mutateAsync({
           addon,
           lineItem,
-          date: selectedDateTime,
+          date: null,
           referenceValue:
             unitReferenceValue != null ? unitReferenceValue * qty : null,
           savings: unitSavings != null ? unitSavings * qty : null

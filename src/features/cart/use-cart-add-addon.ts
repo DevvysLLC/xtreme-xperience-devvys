@@ -66,7 +66,7 @@ export const useCartAddAddon = (): UseMutationResult<
         }
         qc.setQueryData<CartState>(CART_QUERY_KEY, next)
         cartRepository.write(next)
-      } else if (input.referenceValue != null || input.savings != null) {
+      } else {
         const next = {
           ...current,
           metadata: current.metadata.map((meta) =>

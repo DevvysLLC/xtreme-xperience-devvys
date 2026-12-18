@@ -358,11 +358,6 @@ export const CartLineItem: FC<Props> = ({
               </p>
             ) : isPitPass ? (
               <>
-                {date && (
-                  <p className={styles.CartLineItemCompact__meta}>
-                    {format(date, 'EEE, MMM d, yyyy')}
-                  </p>
-                )}
                 {trackNickname && (
                   <p className={styles.CartLineItemCompact__meta}>
                     {trackNickname}
@@ -529,17 +524,17 @@ export const CartLineItem: FC<Props> = ({
           </div>
 
           <div className={styles.CartLineItem__content}>
-            {date && (
+            {date && type !== 'addon' && (
               <div className={styles.CartLineItem__date}>
                 {format(date, 'EEEE M/d/yy')}
               </div>
             )}
 
-            {date && (
+            {date && type !== 'addon' && (
               <div className={styles.CartLineItem__time}>
                 {format(date, 'h:mm a')}
 
-                {type !== 'addon' && laps && (
+                {laps && (
                   <div
                     className={clsx(
                       styles.CartLineItem__laps,
