@@ -45,7 +45,12 @@ export const CompletePage = ({ id }: CompletPageProps) => {
   // the order wasn't persisted to our local DB (e.g., in-app browser lost cartKey),
   // clear any lingering local cart/checkout state and show the confirmation screen.
   useEffect(() => {
-    if (!isLoading && !isValidOrder && orderId && !hasClearedFallbackRef.current) {
+    if (
+      !isLoading &&
+      !isValidOrder &&
+      orderId &&
+      !hasClearedFallbackRef.current
+    ) {
       hasClearedFallbackRef.current = true
       clearAfterComplete()
     }

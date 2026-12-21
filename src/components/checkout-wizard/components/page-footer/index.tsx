@@ -25,7 +25,7 @@ type Props = {
   disabled?: boolean
   backText?: string
   backHref?: string | null
-  submitText: string
+  submitText?: string
   savingText?: string
   className?: string
   onSubmit?: () => void
@@ -66,17 +66,19 @@ export const PageFooter: React.FC<Props> = ({
         />
       )}
 
-      <CoreCta
-        type={onSubmit ? 'button' : 'submit'}
-        onClick={onSubmit}
-        disabled={!canSubmit || isSubmitting || isPending || disabled}
-        className={styles.footer__submit}
-        href={null}
-        layoutType="button"
-        styleType="orange"
-        sizeType="small"
-        text={isPending ? (savingText ?? submitText) : submitText}
-      />
+      {submitText && (
+        <CoreCta
+          type={onSubmit ? 'button' : 'submit'}
+          onClick={onSubmit}
+          disabled={!canSubmit || isSubmitting || isPending || disabled}
+          className={styles.footer__submit}
+          href={null}
+          layoutType="button"
+          styleType="orange"
+          sizeType="small"
+          text={isPending ? (savingText ?? submitText) : submitText}
+        />
+      )}
     </div>
   )
 
