@@ -36,9 +36,10 @@
   z-index: 2;
 
   &--playing {
-    &:hover .ugcPlayButton--playing,
-    &:focus-within .ugcPlayButton--playing {
-      opacity: 1;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover .ugcPlayButton--playing {
+        opacity: 1;
+      }
     }
   }
 }
@@ -71,12 +72,15 @@
 
   &--playing {
     opacity: 0;
+
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 }
 
 .ugcPlayIcon {
   display: block;
-  transform: translateX(u.rem-calc(1.5));
 }
 
 .ugcPauseIcon {

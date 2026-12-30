@@ -132,6 +132,8 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
   // if this is too large, videos can effect the LCP hero as they will be loaded at the same time if they have autoplay enabled
   const rootMargin = useMemo(() => '0px', [])
 
+  const effectiveAutoplay = controlsVariant === 'ugc' ? false : autoplay
+
   // Initialize muted state based on autoplay prop.
   // A ref tracks the last-applied autoplay + videoId so the effect only runs
   // when either actually changes (not on Strict Mode re-invokes or
@@ -142,16 +144,19 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
   }>({ autoplay: undefined, videoId: undefined })
   useEffect(() => {
     if (
-      prevMutedInitRef.current.autoplay === autoplay &&
+      prevMutedInitRef.current.autoplay === effectiveAutoplay &&
       prevMutedInitRef.current.videoId === effectiveVideoId
     ) {
       return
     }
-    prevMutedInitRef.current = { autoplay, videoId: effectiveVideoId }
-    if (!getVideoStore(effectiveVideoId).getState().userInteracted) {
-      setMuted(autoplay)
+    prevMutedInitRef.current = {
+      autoplay: effectiveAutoplay,
+      videoId: effectiveVideoId
     }
-  }, [autoplay, setMuted, effectiveVideoId])
+    if (!getVideoStore(effectiveVideoId).getState().userInteracted) {
+      setMuted(effectiveAutoplay)
+    }
+  }, [effectiveAutoplay, setMuted, effectiveVideoId])
 
   const { ref: inViewRef, inView } = useInView({
     rootMargin
@@ -179,10 +184,10 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
     if (posterOnly) {
       return
     }
-    if (isFirstSection && autoplay) {
+    if (isFirstSection && effectiveAutoplay) {
       play()
     }
-  }, [isFirstSection, autoplay, play, posterOnly])
+  }, [isFirstSection, effectiveAutoplay, play, posterOnly])
 
   // Pause and eventually unmount the video player when it leaves the viewport.
   // Out-of-view response is debounced to protect against IntersectionObserver
@@ -209,7 +214,11 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
     }
 
     if (inView) {
-      if (autoplay || userInteractedRef.current) {
+      const currentStatus = getVideoStore(effectiveVideoId).getState().status
+      if (
+        effectiveAutoplay ||
+        (userInteractedRef.current && currentStatus === 'playing')
+      ) {
         play()
       } else {
         pause()
@@ -249,7 +258,15 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
         unmountTimeoutRef.current = null
       }, UNMOUNT_DELAY_SECONDS * SECOND)
     }, OUT_OF_VIEW_DEBOUNCE_MS)
-  }, [inView, autoplay, play, pause, setStatus, effectiveVideoId, posterOnly])
+  }, [
+    inView,
+    effectiveAutoplay,
+    play,
+    pause,
+    setStatus,
+    effectiveVideoId,
+    posterOnly
+  ])
 
   // Mark as mounted after first paint so conditional unmount matches server/client (avoids hydration mismatch)
   useEffect(() => {
@@ -432,7 +449,7 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
       {shouldRenderVideoPlayer ? (
         <VideoPlayer
           data={videoData}
-          autoplay={autoplay}
+          autoplay={effectiveAutoplay}
           loop={loop}
           uniqueVideoId={effectiveVideoId}
           preload={preload}
