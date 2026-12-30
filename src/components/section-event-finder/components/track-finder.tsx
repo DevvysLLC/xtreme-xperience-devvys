@@ -48,7 +48,6 @@ import {
   type MapPlaceTuple,
   mapDatoTracksToFinderTracks,
   normalizeSearchText,
-  resolveStateInfo,
   STATE_ABBR_TO_NAME,
   type TrackFinderEventDate,
   type TrackFinderItem,
@@ -235,7 +234,7 @@ export const TrackFinder: FC<Props> = ({ title, isFirstSection }) => {
     return mapDatoTracksToFinderTracks(tracksData.allTracks)
   }, [tracksData])
 
-  // Derive initial home origin from stored browser geolocation or header home track
+  // Derive initial home origin from explicit browser geolocation, otherwise default to Chicago, IL
   const initialHomeOrigin = useMemo<TrackFinderOrigin>(() => {
     if (
       typeof userLocation?.latitude === 'number' &&
@@ -249,30 +248,8 @@ export const TrackFinder: FC<Props> = ({ title, isFirstSection }) => {
         lon: userLocation.longitude
       }
     }
-    const homeTrackLoc = userLocation?.track?.model?.location
-    if (
-      typeof homeTrackLoc?.latitude === 'number' &&
-      typeof homeTrackLoc?.longitude === 'number' &&
-      Number.isFinite(homeTrackLoc.latitude) &&
-      Number.isFinite(homeTrackLoc.longitude)
-    ) {
-      const city = userLocation?.track?.model?.city?.trim() ?? ''
-      const stateInfo = resolveStateInfo(userLocation?.track?.model?.state)
-      const label = [city, stateInfo.abbr].filter(Boolean).join(', ')
-      return {
-        label: label || DEFAULT_ORIGIN.label,
-        lat: homeTrackLoc.latitude,
-        lon: homeTrackLoc.longitude
-      }
-    }
     return DEFAULT_ORIGIN
-  }, [
-    userLocation?.latitude,
-    userLocation?.longitude,
-    userLocation?.track?.model?.city,
-    userLocation?.track?.model?.state,
-    userLocation?.track?.model?.location
-  ])
+  }, [userLocation?.latitude, userLocation?.longitude])
 
   const [geoHomeOverride, setGeoHomeOverride] =
     useState<TrackFinderOrigin | null>(null)

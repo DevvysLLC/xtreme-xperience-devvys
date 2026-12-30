@@ -17,52 +17,43 @@
   line-height: 1.4;
   text-align: left;
 
-  *,
-  *::before,
-  *::after {
+  :where(*, *::before, *::after) {
     box-sizing: border-box;
   }
 
-  button,
-  select,
-  input,
-  a {
+  :where(button, select, input, a) {
     color: inherit;
     font: inherit;
     min-width: 0;
     touch-action: manipulation;
   }
 
-  button,
-  select,
-  input {
+  :where(button, select, input) {
     background: none;
     border: 0;
     padding: 0;
     border-radius: 0;
   }
 
-  button,
-  select,
-  a {
+  :where(button, select, a) {
     cursor: pointer;
   }
 
-  a {
+  :where(a) {
     text-underline-offset: 4px;
     text-decoration-color: #919191;
   }
 
-  :focus-visible {
+  :where(:focus-visible) {
     outline: 3px solid #1765b5;
     outline-offset: -3px;
   }
 
-  [hidden] {
+  :where([hidden]) {
     display: none !important;
   }
 
-  button:disabled {
+  :where(button:disabled) {
     cursor: default;
     color: #909090;
   }
