@@ -24,7 +24,9 @@ const CoreReviewsCardComponent: FC<CoreReviewsCardProps> = ({ data }) => {
       <div className={styles.card__media}>
         {media && isImage(media) && <CoreImage data={media} layout="fill" />}
 
-        {media && isVideo(media) && <CoreVideo data={media} layout="fill" />}
+        {media && isVideo(media) && (
+          <CoreVideo data={media} layout="fill" controlsVariant="ugc" />
+        )}
       </div>
 
       <CoreRating rating={rating} sizeType="small" />

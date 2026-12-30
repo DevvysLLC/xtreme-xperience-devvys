@@ -30,6 +30,7 @@ const CoreSocialCardInner: FC<Props> = ({ data }) => {
           <CoreVideo
             data={media}
             layout="fill"
+            controlsVariant="ugc"
             controlsClassName={styles.card__media__controls}
           />
         )}

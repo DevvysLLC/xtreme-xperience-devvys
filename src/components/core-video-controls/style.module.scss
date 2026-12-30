@@ -21,3 +21,149 @@
   cursor: pointer;
   color: sg.color(white);
 }
+
+/* ===================================================== */
+/* UGC Centered Play/Pause + Orange Bottom Progress Bar */
+/* ===================================================== */
+
+.ugcOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+
+  &--playing {
+    &:hover .ugcPlayButton--playing,
+    &:focus-within .ugcPlayButton--playing {
+      opacity: 1;
+    }
+  }
+}
+
+.ugcPlayButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: u.rem-calc(54);
+  height: u.rem-calc(54);
+  padding: 0;
+  border-radius: 50%;
+  border: u.rem-calc(2.5) solid sg.color(orange);
+  background-color: rgba(0, 0, 0, 0.58);
+  color: sg.color(white);
+  cursor: pointer;
+  backdrop-filter: blur(u.rem-calc(4));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition:
+    opacity 200ms ease,
+    transform 160ms ease,
+    background-color 160ms ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: scale(1.08);
+    background-color: rgba(0, 0, 0, 0.72);
+    outline: none;
+  }
+
+  &--playing {
+    opacity: 0;
+  }
+}
+
+.ugcPlayIcon {
+  display: block;
+  transform: translateX(u.rem-calc(1.5));
+}
+
+.ugcPauseIcon {
+  display: block;
+}
+
+.ugcMuteButton {
+  position: absolute;
+  top: sg.spacing(xsmall);
+  right: sg.spacing(xsmall);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: u.rem-calc(32);
+  height: u.rem-calc(32);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: sg.color(white);
+  cursor: pointer;
+  backdrop-filter: blur(u.rem-calc(4));
+  transition: background-color 160ms ease;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.7);
+    outline: none;
+  }
+
+  svg {
+    width: u.rem-calc(18);
+    height: u.rem-calc(18);
+  }
+}
+
+.ugcProgressArea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: u.rem-calc(22) sg.spacing(small) sg.spacing(xsmall);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+}
+
+.ugcProgressBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: u.rem-calc(16);
+  cursor: pointer;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 2px solid sg.color(orange);
+    outline-offset: 2px;
+    border-radius: u.rem-calc(4);
+  }
+}
+
+.ugcProgressTrack {
+  position: relative;
+  width: 100%;
+  height: u.rem-calc(4);
+  border-radius: u.rem-calc(999);
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+.ugcProgressFill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: u.rem-calc(999);
+  background-color: sg.color(orange);
+}
+
+.ugcProgressThumb {
+  position: absolute;
+  top: 50%;
+  width: u.rem-calc(10);
+  height: u.rem-calc(10);
+  border-radius: 50%;
+  background-color: sg.color(orange);
+  border: u.rem-calc(1.5) solid sg.color(white);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}

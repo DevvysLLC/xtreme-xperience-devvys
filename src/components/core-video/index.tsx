@@ -21,7 +21,10 @@ import {
 } from '../../core/video/use-video'
 import { useMediaQuery } from '../../core/viewport/use-media-query'
 import { parseMuxPosterImage } from '../../utils/parse-mux-poster-image'
-import { CoreVideoControls } from '../core-video-controls'
+import {
+  CoreVideoControls,
+  type VideoControlsVariant
+} from '../core-video-controls'
 import type { CoreVideoFragment } from './core-video.typegen'
 import { PosterLayer } from './poster-layer'
 import styles from './style.module.scss'
@@ -60,6 +63,7 @@ export type Props = {
   className?: string
   layout?: 'fill' | 'block' | undefined
   controlsClassName?: string
+  controlsVariant?: VideoControlsVariant
   isFirstSection?: boolean
   serverPosterUrls?: ServerPosterUrls | null
   disablePoster?: boolean
@@ -97,6 +101,7 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
     className,
     layout,
     controlsClassName,
+    controlsVariant = 'default',
     isFirstSection,
     serverPosterUrls,
     disablePoster,
@@ -438,10 +443,16 @@ export const CoreVideo: FC<Props> = ({ data: datoData, ...propsData }) => {
         />
       ) : null}
 
-      {!posterOnly && !hasOutsideControls && controls ? (
+      {!posterOnly &&
+      !hasOutsideControls &&
+      (controls || controlsVariant === 'ugc') ? (
         <CoreVideoControls
           uniqueVideoId={effectiveVideoId}
-          className={clsx(styles.controls, controlsClassName)}
+          variant={controlsVariant}
+          className={clsx(
+            controlsVariant === 'ugc' ? styles.controls__ugc : styles.controls,
+            controlsClassName
+          )}
         />
       ) : null}
     </div>

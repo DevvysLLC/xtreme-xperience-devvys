@@ -53,4 +53,10 @@
   top: sg.spacing(regular);
   right: sg.spacing(regular);
   z-index: 1;
+
+  &__ugc {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
 }
